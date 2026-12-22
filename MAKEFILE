@@ -1,0 +1,35 @@
+DEMO.EXE: OBJ\DEMO.OBJ OBJ\GLIDE.OBJ OBJ\DOS.OBJ OBJ\VIDEO.OBJ
+	tcc -mc -eDEMO obj\demo.obj obj\glide.obj obj\dos.obj obj\video.obj
+
+BENCH.EXE: OBJ\BENCH.OBJ OBJ\GLIDE.OBJ OBJ\DOS.OBJ OBJ\VIDEO.OBJ
+	tcc -mc -eBENCH obj\bench.obj obj\glide.obj obj\dos.obj obj\video.obj
+
+BENCH2.EXE: OBJ\BENCH2.OBJ OBJ\VIDEO.OBJ
+	tcc -mc -eBENCH2 obj\bench2.obj obj\video.obj
+
+ALL: DEMO.EXE BENCH.EXE BENCH2.EXE
+
+OBJ\DEMO.OBJ: DEMO.C GLIDE.H
+	tcc -c -mc -nOBJ demo.c
+
+OBJ\BENCH.OBJ: BENCH.C GLIDE.H
+	tcc -c -mc -nOBJ bench.c
+
+OBJ\BENCH2.OBJ: BENCH2.C
+	tcc -c -mc -nOBJ bench2.c
+
+OBJ\GLIDE.OBJ: GLIDE.C GLIDE.H
+	tcc -c -mc -nOBJ glide.c
+
+OBJ\DOS.OBJ: DOS.C
+	tcc -c -mc -nOBJ dos.c
+
+OBJ\VIDEO.OBJ: VIDEO.ASM
+	-del obj\video.obj
+	tasm /mx VIDEO.ASM, OBJ\VIDEO.OBJ
+
+CLEAN:
+	-del obj\*.obj
+	-del demo.exe
+	-del bench.exe
+	-del bench2.exe
