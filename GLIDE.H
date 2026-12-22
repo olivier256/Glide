@@ -13,3 +13,4 @@ int grSstVRetraceOn(void);	/* Defini dans DOS.C */
 void grBufferClear(unsigned char color);	/* Defini dans GLIDE.C */
 void grBufferSwap(int swapInterval);	/* D‚fini dans GLIDE.C */
 void grDrawPoint(const GrVertex *a);
+void grDrawTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c);

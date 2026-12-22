@@ -1,3 +1,4 @@
+20261222T2213	grDrawTriangle, upper half
 20261222T1847	Single Buffering
 20261222T1801	0002, 0003. Modäle compact, double buffering
 20261222T1217	Abstraction DOS
