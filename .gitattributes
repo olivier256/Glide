@@ -1,0 +1,8 @@
+# Les sources sont en CRLF et en page de codes 850, pour MS-DOS :
+# git ne doit convertir aucune fin de ligne.
+* -text
+
+# diff lisibles malgre les accents en CP850
+*.C   diff
+*.H   diff
+*.ASM diff
