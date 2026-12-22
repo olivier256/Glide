@@ -13,7 +13,6 @@ int main(void) {
 	
 	grGlideInit();
 	while (!done) {
-		grBufferSwap(1);
 		grBufferClear(BLACK);
 		
 		grDrawPoint(&a);
@@ -25,6 +24,8 @@ int main(void) {
 				a.y = 0;
 			}
 		}
+
+		grBufferSwap(1);
 
 		if (kbhit() && getch() == ESC) {
 			done = 1;

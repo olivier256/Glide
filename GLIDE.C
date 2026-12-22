@@ -1,19 +1,17 @@
 #include <mem.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include "GLIDE.H"
 
 extern unsigned char far * const video_buffer; /* Defini dans DOS.C */
-static unsigned char * frameBuffer0;
-static unsigned char * frameBuffer1;
-static unsigned char * frontFrameBuffer;
-static unsigned char * backFrameBuffer;
-
+static unsigned char * frameBuffer;
 
 void grGlideInit(void) {
-	frameBuffer0 = malloc(WIDTH*HEIGHT);
-	frameBuffer1 = malloc(WIDTH*HEIGHT);
-	frontFrameBuffer = frameBuffer0;
-	backFrameBuffer = frameBuffer1;
+	frameBuffer = malloc((unsigned int) WIDTH*HEIGHT);
+	if (frameBuffer == NULL) {
+		printf("Could not allocate frameBuffer\n");
+		return;
+	}
 	grGlideInit_hook();
 }
 
@@ -21,12 +19,12 @@ void grGlideInit(void) {
 void grDrawPoint(const GrVertex *a) {
 	unsigned int x = (unsigned int) a->x;
 	unsigned int y = (unsigned int) a->y;
-	frontFrameBuffer[WIDTH * y + x] = a->color;
+	frameBuffer[WIDTH * y + x] = a->color;
 }
 
 /* clear the current frame buffer to the specified value */
 void grBufferClear(unsigned char color) {
-	memset(frontFrameBuffer, color, (unsigned int) WIDTH*HEIGHT);
+	memset(frameBuffer, color, (unsigned int) WIDTH*HEIGHT);
 }
 
 /**
@@ -50,14 +48,5 @@ void grBufferSwap(int swap_interval) {
 		while (!grSstVRetraceOn()) ;
 	}
 
-	memcpy(video_buffer, backFrameBuffer, (unsigned int) WIDTH * HEIGHT);
-	
-	if (backFrameBuffer == frameBuffer0) {
-		backFrameBuffer = frameBuffer1;
-		frontFrameBuffer =  frameBuffer0;
-	} else {
-		backFrameBuffer = frameBuffer0;
-		frontFrameBuffer = frameBuffer1;
-	}
-	
+	memcpy(video_buffer, frameBuffer, (unsigned int) WIDTH * HEIGHT);
 }
