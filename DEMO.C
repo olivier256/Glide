@@ -3,14 +3,15 @@
 
 #define ESC 27
 #define BLACK 0
-#define CGA_RED 4
-#define RED 40
+#define BLUE 1
+#define GREEN 2
+#define RED 4
 #define WHITE 15
 
 
 int main(void) {
 	GrVertex a = {160, 10, RED};
-	GrVertex b = {80, 150, RED};
+	GrVertex b = {120, 100, RED};
 	GrVertex c = {200, 150, RED};
 	int done = 0;
 	

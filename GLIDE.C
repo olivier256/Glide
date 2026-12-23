@@ -68,27 +68,106 @@ void grBufferSwap(int swap_interval) {
 }
 
 /**
- * @brief	draw a triangle
+ * copy vertex into *dst from *src
  */
-void grDrawTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c) {
+static void vertexCopy(const GrVertex *dst, const GrVertex *src) {
+		dst->x = src->x;
+		dst->y = src->y;
+		dst->color = src->color;
+}
+
+static void vertexSwap(GrVertex *arg0, GrVertex *arg1) {
+	GrVertex tmp;
+	vertexCopy(&tmp, arg0);
+	vertexCopy(arg0, arg1);
+	vertexCopy(arg1, &tmp);
+}
+
+static void vertexPrint(const GrVertex *v) {
+	printf("%f %f %u\n", v->x, v->y, v->color);
+}
+
+/* Dessine un triangle dont la base est en bas */
+static void drawUpperTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c) {
 	GrVertex wAB, wAC;
 	float stepAB = (b->x - a->x) / (b->y - a->y);
 	float stepAC = (c->x - a->x) / (c->y - a->y);
 	int n,step;
 	unsigned int offset;
-	wAB.x = a->x;
-	wAB.y = a->y;
-	wAB.color = a->color;
-	wAC.x = a->x;
-	wAC.y = a->y;
-	wAC.color = a->color;
-	for (step = 0; step < b->y - a->y ; step++) {
+
+	vertexCopy(&wAB, a);
+	vertexCopy(&wAC, a);
+	do {
 		offset = (unsigned int) (wAB.y*WIDTH+wAB.x);
 		n = (unsigned int) wAC.x -(unsigned int) wAB.x;
+#ifdef DEBUG
+	vertexPrint(&wAB);
+	vertexPrint(&wAC);
+	printf("\n");
+#endif
 		memset(frameBuffer + offset, wAB.color, n);
 		wAB.x += stepAB;
 		wAB.y++;
 		wAC.x += stepAC;
 		wAC.y++;
+	} while (wAB.y < b->y && wAC.y < c->y);
+	
+#ifdef DEBUG
+	printf("Partie basse\n");
+#endif
+	
+	if (b->y > c->y) {
+		stepAC = (c->x - b->x) / (c->y - b->y);
+	} else {
+		stepAB = (b->x - c->x) / (b->y - c->y);
+	}
+	do {
+		offset = (unsigned int) (wAB.y*WIDTH+wAB.x);
+		n = (unsigned int) wAC.x -(unsigned int) wAB.x;
+#ifdef DEBUG
+	vertexPrint(&wAB);
+	vertexPrint(&wAC);
+	printf("\n");
+#endif
+		memset(frameBuffer + offset, 1, n);
+		wAB.x += stepAB;
+		wAB.y++;
+		wAC.x += stepAC;
+		wAC.y++;
+	} while (wAB.y < c->y || wAC.y < b->y);
+}
+
+/**
+ * @brief	draw a triangle
+ */
+void grDrawTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c) {
+	if (b->y < a->y) {
+		if (c->y < b->y) {
+			if (b->x < a->x) {
+				drawUpperTriangle(c, b, a);	
+			} else {
+				drawUpperTriangle(c, a, b);
+			}
+		} else {
+			if (a->x < c->x) {
+				drawUpperTriangle(b, a, c);	
+			} else {
+				drawUpperTriangle(b, c, a);
+			}
+		}
+	} else {
+		if (c->y < a->y) {
+			if (b->x < a->x) {
+				drawUpperTriangle(c, b, a);	
+			} else {
+				drawUpperTriangle(c, a, b);
+			}
+		} else {
+			if (b->x < c->x) {
+				drawUpperTriangle(a, b, c);			
+			} else {
+				drawUpperTriangle(a, c, b);
+			}
+		}
 	}
 }

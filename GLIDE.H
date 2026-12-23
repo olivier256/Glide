@@ -14,3 +14,5 @@ void grBufferClear(unsigned char color);	/* Defini dans GLIDE.C */
 void grBufferSwap(int swapInterval);	/* D‚fini dans GLIDE.C */
 void grDrawPoint(const GrVertex *a);
 void grDrawTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c);
+
+void vertexCopy(const GrVertex *dst, const GrVertex *src);
