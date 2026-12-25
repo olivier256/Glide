@@ -1,35 +1,59 @@
-DEMO.EXE: OBJ\DEMO.OBJ OBJ\GLIDE.OBJ OBJ\DOS.OBJ OBJ\VIDEO.OBJ
-	tcc -mc -eDEMO obj\demo.obj obj\glide.obj obj\dos.obj obj\video.obj
+# Makefile de Glide_DOS : Microsoft C 6.0, MASM 6.0 et NMAKE
+#
+#   nmake              la demo
+#   nmake BENCH.EXE    un des deux bancs d'essai (ou BENCH2.EXE)
+#   nmake all          les trois
+#   nmake clean        efface les .OBJ et les .EXE
+#
+# Le repertoire OBJ doit exister : md OBJ
 
-BENCH.EXE: OBJ\BENCH.OBJ OBJ\GLIDE.OBJ OBJ\DOS.OBJ OBJ\VIDEO.OBJ
-	tcc -mc -eBENCH obj\bench.obj obj\glide.obj obj\dos.obj obj\video.obj
+# Compilateur C
+#   /AC      modele compact : code < 64 Ko, pointeurs de donnees sur 32 bits
+#   /FPi87   virgule flottante par le coprocesseur (CLIBC7.LIB)
+#   /W3      avertissements
+CFLAGS = /nologo /c /AC /FPi87 /W3
+
+# Assembleur
+#   /Cx      garde la casse des noms publics (_setVideoMode)
+AFLAGS = /nologo /c /Cx
+
+# Editeur de liens
+#   /NOI     distingue majuscules et minuscules
+LFLAGS = /NOLOGO /NOI
+
+GLIDE = OBJ\GLIDE.OBJ OBJ\DOS.OBJ OBJ\VIDEO.OBJ
+
+DEMO.EXE: OBJ\DEMO.OBJ $(GLIDE)
+	link $(LFLAGS) $**, $@, NUL;
+
+BENCH.EXE: OBJ\BENCH.OBJ $(GLIDE)
+	link $(LFLAGS) $**, $@, NUL;
 
 BENCH2.EXE: OBJ\BENCH2.OBJ OBJ\VIDEO.OBJ
-	tcc -mc -eBENCH2 obj\bench2.obj obj\video.obj
+	link $(LFLAGS) $**, $@, NUL;
 
-ALL: DEMO.EXE BENCH.EXE BENCH2.EXE
+all: DEMO.EXE BENCH.EXE BENCH2.EXE
 
 OBJ\DEMO.OBJ: DEMO.C GLIDE.H
-	tcc -c -mc -nOBJ demo.c
+	cl $(CFLAGS) /Fo$@ DEMO.C
 
 OBJ\BENCH.OBJ: BENCH.C GLIDE.H
-	tcc -c -mc -nOBJ bench.c
+	cl $(CFLAGS) /Fo$@ BENCH.C
 
 OBJ\BENCH2.OBJ: BENCH2.C
-	tcc -c -mc -nOBJ bench2.c
+	cl $(CFLAGS) /Fo$@ BENCH2.C
 
 OBJ\GLIDE.OBJ: GLIDE.C GLIDE.H
-	tcc -c -mc -nOBJ glide.c
+	cl $(CFLAGS) /Fo$@ GLIDE.C
 
-OBJ\DOS.OBJ: DOS.C
-	tcc -c -mc -nOBJ dos.c
+OBJ\DOS.OBJ: DOS.C GLIDE.H
+	cl $(CFLAGS) /Fo$@ DOS.C
 
 OBJ\VIDEO.OBJ: VIDEO.ASM
-	-del obj\video.obj
-	tasm /mx VIDEO.ASM, OBJ\VIDEO.OBJ
+	ml $(AFLAGS) /Fo$@ VIDEO.ASM
 
-CLEAN:
-	-del obj\*.obj
-	-del demo.exe
-	-del bench.exe
-	-del bench2.exe
+clean:
+	-del OBJ\*.OBJ
+	-del DEMO.EXE
+	-del BENCH.EXE
+	-del BENCH2.EXE

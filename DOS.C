@@ -1,4 +1,7 @@
+#include <conio.h>	/* inp */
 #include <dos.h>
+#include <signal.h>	/* signal */
+#include <stdlib.h>	/* exit */
 
 #define INPUT_STATUS_1_REGISTER 0x3DA
 #define V_RETRACE 0x08
@@ -12,19 +15,28 @@ void grGlideShutdown(void) {
 }
 
 /* Ctrl + C : on remet le mode texte avant que DOS n'arrete le programme */
-static int onBreak(void) {
+static void onBreak(int sig) {
 	grGlideShutdown();
-	return 0;
+	exit(1);
 }
 
 void grGlideInit_hook(void) {
-	ctrlbrk(onBreak);
+	signal(SIGINT, onBreak);
 	setVideoMode(0x13);
 }
 
 int grSstVRetraceOn(void) {
-	if (inportb(INPUT_STATUS_1_REGISTER) & V_RETRACE) {
+	if (inp(INPUT_STATUS_1_REGISTER) & V_RETRACE) {
 		return 1;
 	}
 	return 0;
+}
+
+void gotoxy(int x, int y) {
+	union REGS r;
+	r.h.ah = 2;	/* INT 10h, fonction 02h : placer le curseur	*/
+	r.h.bh = 0;
+	r.h.dh = (unsigned char) (y - 1);
+	r.h.dl = (unsigned char) (x - 1);
+	int86(0x10, &r, &r);
 }

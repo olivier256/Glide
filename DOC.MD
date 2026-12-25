@@ -48,6 +48,13 @@ Conventions
 Recommandations
 ===============
 * Sous UTM, rajouter l'argument QEMU `-vga none,retrace=precise`
+* **Turbo C 2.0 : pas de `const` sur une structure qu'on passe par
+  valeur**. `const` protŠge l'original en C ANSI, mais Turbo C refuse
+  aussi d'en donner une copie ("Type mismatch in parameter"). Donc :
+  passer par un pointeur `const S *`, ou enlever le `const`.
+* **Turbo C 2.0 : `const` ne protŠge pas les champs d'une structure**.
+  `dst->x = ...` passe sans un mot, mˆme si `dst` est `const`.
+    
   
 Liens
 =====
