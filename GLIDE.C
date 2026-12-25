@@ -120,10 +120,8 @@ void grBufferSwap(int swap_interval) {
 	memcpy(video_buffer, frameBuffer, getScreenWidth() * getScreenHeight());
 }
 
-/**
- * copy vertex into *dst from *src
- */
-static void vertexCopy(GrVertex *dst, const GrVertex *src) {
+/** copy into *dst the GrVertex *src */
+static void vertexCopy(GrVertex * const dst, const GrVertex *src) {
 		dst->x = src->x;
 		dst->y = src->y;
 		dst->color = src->color;
@@ -133,8 +131,8 @@ static void vertexCopy(GrVertex *dst, const GrVertex *src) {
  * rotates the vertex `v` around `o` for `theta` radians
  */
 void vertexRotate(GrVertex *v, GrVertex *o, float theta) {
-	float cosT = cos(theta);
-	float sinT = sin(theta);
+	float cosT = (float) cos(theta);
+	float sinT = (float) sin(theta);
 
 	float dx = v->x - o->x;
 	float dy = v->y - o->y;
@@ -156,10 +154,8 @@ float clampF(float v, float lo, float hi) {
 	return v;
 }
 
-/**
- * clips the vertex `*v0` into `*v1`
- */
-void vertexClip(const GrVertex *src, GrVertex *dst) {
+/** clips into `*v0` the GrVertex `*v1` */
+void vertexClip(GrVertex *dst, const GrVertex *src) {
 	dst->x = clampF(src->x, _clipMinX, _clipMaxX);
 	dst->y = clampF(src->y, _clipMinY, _clipMaxY);
 	dst->color = src->color;
@@ -246,17 +242,23 @@ static float drawUpperTriangle(
 	const GrVertex *a,
 	const GrVertex *b,
 	const GrVertex *c,
-	const GrVertex *d)
+	GrVertex * const d)
 {
 	GrVertex wLeft, wRight, nLeft, nRight, nLR;
 	float stepLeft = (b->x - a->x) / (b->y - a->y);
 	float stepAC = (c->x - a->x) / (c->y - a->y);
+#ifdef DEBUG
+	printf("drawUpperTriangle\n");
+	vertexPrint("a= ", a);
+	vertexPrint("b= ", b);
+	vertexPrint("c= ", c);
+#endif
 
-	if ((b->y - a->y) < 1.0) {
+	if ((b->y - a->y) < 1.0F) {
 		vertexCopy(d, a);
 		return (c->x - a->x) / (c->y - a->y);
 	}
-	if ((c->y - a->y) < 1.0) {
+	if ((c->y - a->y) < 1.0F) {
 		vertexCopy(d, a);
 		return (b->x - a->x) / (b->y - a->y);
 	}
@@ -264,8 +266,8 @@ static float drawUpperTriangle(
 	vertexCopy(&wLeft, a);
 	vertexCopy(&wRight, a);
 	do {
-		vertexClip(&wLeft, &nLeft);
-		vertexClip(&wRight, &nRight);
+		vertexClip(&nLeft, &wLeft);
+		vertexClip(&nRight, &wRight);
 		vertexCopy(&nLR, &nLeft);
 		do {
 			grDrawPoint(&nLR);
@@ -294,20 +296,40 @@ static void drawLowerTriangle(
 }
 
 /**
- * Dessine un triangle complet, avec sa partie haute, et sa partie basse.
+ * Dessine un triangle complet ABC, dont le point A est le sommet
+ * (c'est-…-dire, celui dont le `y` est le plus petit). On dessine
+ * la partie haute (ADC ou ABD), puis la partie basse (CDB ou DBC).
  * Ecarte les triangles counter-clockwise, qui tournent le dos … la cam‚ra.
  */
-static void drawFullTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c) {
+static void drawFullTriangle(
+	const GrVertex *a,
+	const GrVertex *b,
+	const GrVertex *c)
+{
 	GrVertex d;
 	float stepAC, stepAB;
-	if (c->x < b->x) {
-		if (c->y < b->y) {
-			stepAB = drawUpperTriangle(a, b, c, &d);
-			drawLowerTriangle(c, &d, b, stepAB);
-		} else {
-			stepAC = drawUpperTriangle(a, b, c, &d);
-			drawLowerTriangle(&d, b, c, stepAC);
-		}
+#ifdef DEBUG
+	printf("drawFullTriangle\n");
+	vertexPrint("a= ", a);
+	vertexPrint("b= ", b);
+	vertexPrint("c= ", c);
+#endif
+	if (!(a->y < b->y && a->y < c->y)) {
+		fprintf(stderr, "Le point A doit ˆtre le plus haut\n");
+		abort();
+	}
+	if (c->x > b->x) {
+		fprintf(stderr, "Les sommets doivent ˆtre clockwise\n");
+		abort();
+	}
+	if (c->y < b->y) {
+		// D parcourt AB. On fait ADC, puis CDB
+		stepAB = drawUpperTriangle(a, b, c, &d);
+		drawLowerTriangle(c, &d, b, stepAB);
+	} else {
+		// D parcourt AC. On fait ABD, puis DBC
+		stepAC = drawUpperTriangle(a, b, c, &d);
+		drawLowerTriangle(&d, b, c, stepAC);
 	}
 }
 
@@ -318,34 +340,23 @@ static void drawFullTriangle(const GrVertex *a, const GrVertex *b, const GrVerte
  * doit ˆtre clockwise.
  */
 void grDrawTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c) {
+#ifdef DEBUG
+	printf("grDrawTriangle\n");
+	vertexPrint("a= ", a);
+	vertexPrint("b= ", b);
+	vertexPrint("c= ", c);
+#endif
 	if (b->y < a->y) {
 		if (c->y < b->y) {
-			drawFullTriangle(c, b, a);
-			if (b->x < a->x) {
-				_drawTriangle(c, b, a);	
-			} else {
-				_drawTriangle(c, a, b);
-			}
+			drawFullTriangle(c, a, b);
 		} else {
-			if (a->x < c->x) {
-				_drawTriangle(b, a, c);	
-			} else {
-				_drawTriangle(b, c, a);
-			}
+			drawFullTriangle(b, c, a);
 		}
 	} else {
 		if (c->y < a->y) {
-			if (b->x < a->x) {
-				_drawTriangle(c, b, a);	
-			} else {
-				_drawTriangle(c, a, b);
-			}
+			drawFullTriangle(c, a, b);
 		} else {
-			if (b->x < c->x) {
-				_drawTriangle(a, b, c);			
-			} else {
-				_drawTriangle(a, c, b);
-			}
+			drawFullTriangle(a, b, c);
 		}
 	}
 }

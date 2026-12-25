@@ -28,6 +28,6 @@ void grGlideInit_hook(void);
 void grGlideShutdown(void);
 int grSstVRetraceOn(void);
 void grSstWinOpen(GrScreenResolution_t res);
-void vertexCopy(GrVertex *dst, const GrVertex *src);
+void vertexCopy(GrVertex * const dst, const GrVertex *src);
 void vertexPrint(char *prefix, const GrVertex *v);
 void vertexRotate(GrVertex *v, GrVertex *o, float theta);

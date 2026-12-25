@@ -32,6 +32,7 @@ int grSstVRetraceOn(void) {
 	return 0;
 }
 
+/** Positionne le curseur … l'emplacement (x, y). D‚fini dans DOS.C */
 void gotoxy(int x, int y) {
 	union REGS r;
 	r.h.ah = 2;	/* INT 10h, fonction 02h : placer le curseur	*/

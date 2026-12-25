@@ -28,6 +28,7 @@
 #define RED 4
 #define WHITE 15
 
+extern void gotoxy(int, int);
 
 /* Ecrit par-dessus l'image, en haut a gauche */
 static void printState(float theta, const GrVertex *a, const GrVertex *b, const GrVertex *c) {
@@ -41,11 +42,12 @@ static void printState(float theta, const GrVertex *a, const GrVertex *b, const 
 int main(void) {
 	/* Les sommets d'origine, jamais modifies */
 	GrVertex a0 = {160, 10, RED};
-	GrVertex b0 = {120, 100, RED};
-	GrVertex c0 = {200, 150, RED};
+	GrVertex b0 = {200, 150, RED};
+	GrVertex c0 = {120, 100, RED};
 	GrVertex o = {160, 100, BLACK};
 	GrVertex a, b, c;
-	float theta = 4.990026;
+	// float theta = 4.990026F;
+	float theta = 0.F;
 	int key;
 	int done = 0;
 
