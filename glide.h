@@ -1,10 +1,10 @@
 
-typedef int GrScreenResolution_t;
-
 #ifndef GLIDE_H
 #define GLIDE_H
 #define GR_RESOLUTION_320x200 0
 #endif
+
+typedef int GrScreenResolution_t;
 
 typedef struct {
 	float x, y;
@@ -13,16 +13,9 @@ typedef struct {
 
 unsigned int getScreenWidth(void);
 unsigned int getScreenHeight(void);
-
-unsigned int getClipMinX(void);
-unsigned int getClipMinY(void);
-unsigned int getClipMaxX(void);
-unsigned int getClipMaxY(void);
 void grBufferClear(unsigned char color);
 void grBufferSwap(int swapInterval);
 void grBufferSwap_hook(const unsigned char *frameBuffer);
-void grClipWindow(unsigned int minx, unsigned int miny, unsigned int maxx, unsigned int maxy);
-void grDrawPoint(const GrVertex *a);
 void grDrawTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c);
 void grGlideInit(void);
 void grGlideInit_hook(void);

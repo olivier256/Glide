@@ -66,20 +66,20 @@ TRACE(("yB ~ yA\n"));
 
 La condition de ta boucle est recalculée **à chaque pixel**. D'après l'assembleur, chaque pixel coûte 2 conversions `float` vers entier, 3 appels de fonction et une multiplication.
 
-| Version (100 triangles de la démo) | Temps |
-|---|---|
-| Actuelle | 2200 ms |
-| Actuelle, avec `/Ox /Gs /G2` | 1760 ms |
-| Bornes et adresse calculées une fois par ligne | 270 ms |
-| Idem, avec `memset` pour remplir la ligne | 170 ms |
-| Idem, avec `/Ox /Gs /G2` | 110 ms |
+|      Version (100 triangles de la démo)        |  Temps  |
+|------------------------------------------------|---------|
+| Actuelle                                       | 2200 ms |
+| Actuelle, avec `/Ox /Gs /G2`                   | 1760 ms |
+| Bornes et adresse calculées une fois par ligne |  270 ms |
+| Idem, avec `memset` pour remplir la ligne      |  170 ms |
+| Idem, avec `/Ox /Gs /G2`                       |  110 ms |
 
 L'image compte le même nombre de pixels à chaque fois. Prends les **rapports**, pas les millisecondes : DOSBox ne reproduit pas les temps d'un vrai 486.
 
 Dans l'ordre :
 
 1. **Sortir les calculs de la boucle** : x de début, x de fin et adresse de la ligne. C'est l'essentiel du gain.
-2. **Remplir avec `memset`.**
+2. ~~Remplir avec `memset`.*~~ ==> Non, sinon pas de Z-Buffer
 3. **Avancer l'adresse de 320 à chaque ligne** au lieu de multiplier.
 4. **Changer les options du compilateur en dernier.** `/Gs` retire la vérification de la pile, donc garde-la pendant la mise au point.
 5. **Plus tard, la virgule fixe 16.16** : un `long` dont la moitié haute est directement le x entier. Elle supprime les deux conversions restantes par ligne.

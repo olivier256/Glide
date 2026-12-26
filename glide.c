@@ -4,8 +4,6 @@
 #include <stdlib.h>
 #include "glide.h"
 
-#define GR_MAX_LINES_NUMBER 1024
-
 /* Sous DOS, ces macros viennent de stdlib.h */
 #ifndef max
 #define max(a,b)	(((a) > (b)) ? (a) : (b))
@@ -18,6 +16,9 @@ static unsigned char * frameBuffer;
 
 static unsigned int _screenWidth, _screenHeight;
 static unsigned int _clipMinX, _clipMinY, _clipMaxX, _clipMaxY;
+
+void grClipWindow(unsigned int minx, unsigned int miny, unsigned int maxx, unsigned int maxy);
+
 
 /*
  * opens the graphics display device
