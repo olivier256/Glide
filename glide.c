@@ -1,13 +1,60 @@
 #include <math.h>
+#include <memory.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
 #include "glide.h"
 
-extern unsigned char * const video_buffer; /* Defini dans mfb.c */
-static unsigned char * frameBuffer;
+#define GR_MAX_LINES_NUMBER 1024
 
-float GR_MIN_X, GR_MIN_Y, GR_MAX_X, GR_MAX_Y;
+/* Sous DOS, ces macros viennent de stdlib.h */
+#ifndef max
+#define max(a,b)	(((a) > (b)) ? (a) : (b))
+#endif
+#ifndef min
+#define min(a,b)	(((a) < (b)) ? (a) : (b))
+#endif
+
+
+/* Le front buffer est à l'écran, le back buffer reçoit le dessin. */
+static unsigned char * frontBuffer;
+static unsigned char * backBuffer;
+
+static unsigned int _screenWidth, _screenHeight;
+static unsigned int _clipMinX, _clipMinY, _clipMaxX, _clipMaxY;
+
+/*
+ * opens the graphics display device
+ */
+void grSstWinOpen(GrScreenResolution_t res) {
+	if (res == GR_RESOLUTION_320x200) {
+		_screenWidth = 320;
+		_screenHeight = 200;
+	}
+}
+
+unsigned int getScreenWidth(void) {
+	return _screenWidth;
+}
+
+unsigned int getScreenHeight(void) {
+	return _screenHeight;
+}
+
+unsigned int getClipMinX(void) {
+	return _clipMinX;
+}
+
+unsigned int getClipMinY(void) {
+	return _clipMinY;
+}
+
+unsigned int getClipMaxX(void) {
+	return _clipMaxX;
+}
+
+unsigned int getClipMaxY(void) {
+	return _clipMaxY;
+}
 
 /**
  * @brief	initialize the Glide library
@@ -18,16 +65,24 @@ float GR_MIN_X, GR_MIN_Y, GR_MAX_X, GR_MAX_Y;
  * before any other Glide routines are called.
  */
 void grGlideInit(void) {
-	frameBuffer = malloc((unsigned int) WIDTH*HEIGHT);
-	if (frameBuffer == NULL) {
-		printf("Could not allocate frameBuffer\n");
+	frontBuffer = malloc(getScreenWidth() * getScreenHeight());
+	backBuffer = malloc(getScreenWidth() * getScreenHeight());
+	if (frontBuffer == NULL || backBuffer == NULL) {
+		printf("Could not allocate the buffers\n");
 		return;
 	}
-	GR_MIN_X = 0.0;
-	GR_MAX_X = (float) WIDTH;
-	GR_MIN_Y = 0.0;
-	GR_MAX_Y = (float) HEIGHT;
+	grClipWindow(0, 0, getScreenWidth(), getScreenHeight());
 	grGlideInit_hook();
+}
+
+/**
+ * set the size and location of the hardware clipping window
+ */
+void grClipWindow(unsigned int minx, unsigned int miny, unsigned int maxx, unsigned int maxy) {
+	_clipMinX = minx;
+	_clipMinY = miny;
+	_clipMaxX = maxx;
+	_clipMaxY = maxy;
 }
 
 /**
@@ -40,14 +95,24 @@ void grGlideInit(void) {
 void grDrawPoint(const GrVertex *a) {
 	unsigned int x = (unsigned int) a->x;
 	unsigned int y = (unsigned int) a->y;
-	frameBuffer[WIDTH * y + x] = a->color;
+	if (a->x >= getClipMinX()
+		&& a->x < getClipMaxX()
+		&& a->y >= getClipMinY()
+		&& a->y < getClipMaxY())
+	{
+		backBuffer[getScreenWidth() * y + x] = a->color;
+	} else {
+#ifdef DEBUG
+		printf("Point {%f, %f} was clipped.\n", a->x, a->y);
+#endif		
+	}
 }
 
 /**
- * @brief	clear the current frame buffer to the specified value
+ * @brief	clear the back buffer to the specified value
  */
 void grBufferClear(unsigned char color) {
-	memset(frameBuffer, color, (unsigned int) WIDTH*HEIGHT);
+	memset(backBuffer, color, getScreenWidth() * getScreenHeight());
 }
 
 /**
@@ -62,31 +127,39 @@ void grBufferClear(unsigned char color) {
  *
  * @param swap_interval	The number of vertical retraces to wait before
  						swapping the front and back buffers.
+ *
+ * After the swap, the back buffer holds an older frame, not a copy of the
+ * one on screen: redraw it entirely, starting with `grBufferClear`.
  */
 void grBufferSwap(int swap_interval) {
+	unsigned char *tmp;
 	int i;
+
 	for (i = 0 ; i < swap_interval ; i++) {
 		/* Wait for VRetrace */
 		while (grSstVRetraceOn()) ;
 		while (!grSstVRetraceOn()) ;
 	}
 
-	memcpy(video_buffer, frameBuffer, (unsigned int) WIDTH * HEIGHT);
-	grBufferSwap_hook();
+	tmp = frontBuffer;
+	frontBuffer = backBuffer;
+	backBuffer = tmp;
+	grBufferSwap_hook(frontBuffer);
 }
 
-/**
- * copy vertex into *dst from *src
- */
-void vertexCopy(GrVertex *dst, const GrVertex *src) {
+/** copy into *dst the GrVertex *src */
+static void vertexCopy(GrVertex * const dst, const GrVertex *src) {
 		dst->x = src->x;
 		dst->y = src->y;
 		dst->color = src->color;
 }
 
+/**
+ * rotates the vertex `v` around `o` for `theta` radians
+ */
 void vertexRotate(GrVertex *v, GrVertex *o, float theta) {
-	float cosT = cos(theta);
-	float sinT = sin(theta);
+	float cosT = (float) cos(theta);
+	float sinT = (float) sin(theta);
 
 	float dx = v->x - o->x;
 	float dy = v->y - o->y;
@@ -95,115 +168,217 @@ void vertexRotate(GrVertex *v, GrVertex *o, float theta) {
 	v->y = o->y + (dx * sinT) + (dy * cosT);
 }
 
-void vertexPrint(const GrVertex *v) {
-	printf("%f %f %u\n", v->x, v->y, v->color);
+void vertexPrint(char * prefix, const GrVertex *v) {
+	printf("%s{%f, %f, %u}\n", prefix, v->x, v->y, v->color);
 }
 
-float clamp(float v, float lo, float hi) {
+/**
+ * limit the value `v` to a range between `lo` and `hi `
+ */
+float clampF(float v, float lo, float hi) {
 	if (v < lo)	return lo;
 	if (v > hi) return hi;
 	return v;
 }
 
+/** clips into `*v0` the GrVertex `*v1` */
+void vertexClip(GrVertex *dst, const GrVertex *src) {
+	dst->x = clampF(src->x, _clipMinX, _clipMaxX);
+	dst->y = clampF(src->y, _clipMinY, _clipMaxY);
+	dst->color = src->color;
+}
+
 /**
- * clips the `*v0` vertex into `*v1`
+ * Dessing la partie haute d'un triangle ABC clockwise ABC, dont le
+ * sommet le plus haut est A, et le base horizontale est [DB] ou [CD],
+ * avec D le projeté de B sur [AC] si B est plus haut que C,
+ * ou le projeté de C sur [AB] si C est plus haut que B, respectivement.
  */
-void vertexClamp(const GrVertex *src, GrVertex *dst) {
-	dst->x = clamp(src->x, GR_MIN_X, GR_MAX_X);
-	dst->y = clamp(src->y, GR_MIN_Y, GR_MAX_Y);
-}
-
-/* Dessine un triangle dont la base est en bas */
-static void drawUpperTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c) {
-	GrVertex wAB, wAC, nAB, nAC;
-	float stepAB = (b->x - a->x) / (b->y - a->y);
-	float stepAC = (c->x - a->x) / (c->y - a->y);
-	unsigned int result[2];
-	unsigned int n, offset;
-
-	vertexCopy(&wAB, a);
-	vertexCopy(&wAC, a);
-	do {
+static void drawUpperTriangle(
+	const GrVertex *a,
+	const GrVertex *b,
+	const GrVertex *c,
+	GrVertex * const d)
+{
+	/* Les points qui parcourent les segments [AC] et [AB], respectt */
+	GrVertex wLeft, wRight;
+	float stepLeft = (c->x - a->x) / (c->y - a->y);
+	float stepRight = (b->x - a->x) / (b->y - a->y);
 #ifdef DEBUG
-	vertexPrint(&wAB);
-	vertexPrint(&wAC);
-	printf("\n");
+	printf("drawUpperTriangle\n");
+	vertexPrint("a= ", a);
+	vertexPrint("b= ", b);
+	vertexPrint("c= ", c);
 #endif
-		vertexClamp(&wAB, &nAB);
-		vertexClamp(&wAC, &nAC);
-		n = (unsigned int) nAC.x -(unsigned int) nAB.x;
-		offset = (unsigned int) (nAB.y*WIDTH+nAB.x);
-		if (offset < 0 || offset > WIDTH*HEIGHT || n < 0 || n >= WIDTH) {
-			break;
-		}
-		memset(frameBuffer + offset, wAB.color, n);
-		wAB.x += stepAB;
-		wAB.y++;
-		wAC.x += stepAC;
-		wAC.y++;
-	} while (wAB.y < b->y && wAC.y < c->y);
-	
+	if (stepLeft >= stepRight) {
 #ifdef DEBUG
-	printf("Partie basse\n");
-#endif
-	
-	if (b->y > c->y) {
-		stepAC = (c->x - b->x) / (c->y - b->y);
-	} else {
-		stepAB = (b->x - c->x) / (b->y - c->y);
+		printf("\tLe triangle n'est PAS clockwise\n");
+#endif		
 	}
-	do {
+
+	if ((b->y - a->y) < 1.0F) {
 #ifdef DEBUG
-	vertexPrint(&wAB);
-	vertexPrint(&wAC);
-	printf("\n");
+		printf("\tyB ~ yA. On ne dessine que la partie basse\n");
 #endif
-		vertexClamp(&wAB, &nAB);
-		vertexClamp(&wAC, &nAC);
-		n = (unsigned int) nAC.x -(unsigned int) nAB.x;
-		offset = (unsigned int) (nAB.y*WIDTH+nAB.x);
-		if (offset < 0 || offset >= 64000u || n < 0 || n >= WIDTH) {
-			break;
+		vertexCopy(d, a);
+		return;
+	}
+	if ((c->y - a->y) < 1.0F) {
+#ifdef DEBUG
+		printf("\tyC ~ yA. On ne dessine que la partie basse\n");
+#endif
+		vertexCopy(d, a);
+		return;
+	}
+
+	vertexCopy(&wLeft, a);
+	vertexCopy(&wRight, a);
+	do {
+		unsigned int x, y = (unsigned int) wLeft.y;
+		for (
+			x = max((unsigned int) wLeft.x, getClipMinX()) ;
+			x < min((unsigned int) wRight.x, getClipMaxX()) ;
+			x++)
+		{
+			backBuffer[getScreenWidth() * y + x] = a->color;
 		}
-		memset(frameBuffer + offset, 1, n);
-		wAB.x += stepAB;
-		wAB.y++;
-		wAC.x += stepAC;
-		wAC.y++;
-	} while (wAB.y < c->y || wAC.y < b->y);
+		wLeft.x += stepLeft;
+		wLeft.y += 1.0F;
+		wRight.x += stepRight;
+		wRight.y += 1.0F;
+	} while (wLeft.y < b->y && wRight.y < c->y);
+	if (c->y < b->y) {
+		vertexCopy(d, &wRight);
+	} else {
+		vertexCopy(d, &wLeft);
+	}
 }
 
 /**
- * @brief	draw a triangle
+ * Dessine la partie basse d'un triangle DEC, clockwise, dont la base
+ * [DE] est horizontale et en haut, et le point C est le sommet bas.
+ */
+static void drawLowerTriangle(
+	const GrVertex *d,
+	const GrVertex *e,
+	const GrVertex *c)
+{
+	/* Les points qui parcourent les segments [AC] et [AB], respectt */
+	GrVertex wLeft, wRight;
+	float stepLeft = (d->x - c->x) / (d->y - c->y);
+	float stepRight = (e->x - c->x) / (e->y - c->y);
+#ifdef DEBUG
+	printf("drawLowerTriangle\n");
+	vertexPrint("d= ", d);
+	vertexPrint("e= ", e);
+	vertexPrint("c= ", c);
+#endif
+
+	if (fabs(d->y - c->y) < 1.0F) {
+#ifdef DEBUG
+		printf("\tyD ~ yC. On ne dessine pas la partie basse\n");
+#endif
+		return;
+	}
+	if (fabs(e->y - c->y) < 1.0F) {
+#ifdef DEBUG
+		printf("\tyE ~ yC. On ne dessine pas la partie basse\n");
+#endif
+		return;
+	}
+
+	vertexCopy(&wLeft, d);
+	vertexCopy(&wRight, e);
+	do {
+		unsigned int x, y = (unsigned int) wLeft.y;
+		for (
+			x = max((unsigned int) wLeft.x, getClipMinX()) ;
+			x < min((unsigned int) wRight.x, getClipMaxX()) ;
+			x++)
+		{
+			backBuffer[getScreenWidth() * y + x] = wLeft.color;
+		}
+		wLeft.x += stepLeft;
+		wLeft.y += 1.0F;
+		wRight.x += stepRight;
+		wRight.y += 1.0F;
+	} while (wLeft.y < c->y && wRight.y < c->y);
+}
+
+/**
+ * Dessine un triangle complet ABC, dont le point A est le sommet
+ * (c'est-à-dire, celui dont le `y` est le plus petit). On dessine
+ * la partie haute (ADC ou ABD), puis la partie basse (CDB ou DBC).
+ * Ecarte les triangles counter-clockwise, qui tournent le dos à la caméra.
+ */
+static void drawFullTriangle(
+	const GrVertex *a,
+	const GrVertex *b,
+	const GrVertex *c)
+{
+	GrVertex d;
+#ifdef DEBUG
+	printf("drawFullTriangle\n");
+	vertexPrint("a= ", a);
+	vertexPrint("b= ", b);
+	vertexPrint("c= ", c);
+#endif
+	if (!(a->y < b->y && a->y < c->y)) {
+		fprintf(stderr, "\tLe point A doit être le plus haut\n");
+		abort();
+	}
+	if (c->y < b->y) {
+		/*
+		 * C est plus haut que B, D est le projeté de C sur [AB].
+		 * On fait ADC, puis CDB
+		 */
+		drawUpperTriangle(a, b, c, &d);
+		drawLowerTriangle(c, &d, b);
+	} else {
+		/**
+		 * B est plus haut que C, D est le projeté de B sur [AC].
+		 * On fait ABD, puis DBC
+		 */
+		drawUpperTriangle(a, b, c, &d);
+		drawLowerTriangle(&d, b, c);
+	}
+}
+
+/**
+ * @brief draw a triangle
+ *
+ * Dessine le triangle clockwise ABC, dont le sommet le plus haut est A.
  */
 void grDrawTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c) {
+#ifdef DEBUG
+	printf("grDrawTriangle\n");
+	vertexPrint("a= ", a);
+	vertexPrint("b= ", b);
+	vertexPrint("c= ", c);
+#endif
 	if (b->y < a->y) {
 		if (c->y < b->y) {
-			if (b->x < a->x) {
-				drawUpperTriangle(c, b, a);	
-			} else {
-				drawUpperTriangle(c, a, b);
-			}
+#ifdef DEBUG
+			printf("\ta est le sommet\n");
+#endif
+			drawFullTriangle(c, a, b);
 		} else {
-			if (a->x < c->x) {
-				drawUpperTriangle(b, a, c);	
-			} else {
-				drawUpperTriangle(b, c, a);
-			}
+#ifdef DEBUG
+			printf("\tb est le sommet\n");
+#endif
+			drawFullTriangle(b, c, a);
 		}
 	} else {
 		if (c->y < a->y) {
-			if (b->x < a->x) {
-				drawUpperTriangle(c, b, a);	
-			} else {
-				drawUpperTriangle(c, a, b);
-			}
+#ifdef DEBUG
+			printf("\tc est le sommet\n");
+#endif
+			drawFullTriangle(c, a, b);
 		} else {
-			if (b->x < c->x) {
-				drawUpperTriangle(a, b, c);			
-			} else {
-				drawUpperTriangle(a, c, b);
-			}
+#ifdef DEBUG
+			printf("\ta est le sommet\n");
+#endif
+			drawFullTriangle(a, b, c);
 		}
 	}
 }

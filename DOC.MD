@@ -22,12 +22,12 @@ glide.c -> mfb.c <-+
 ```
 
 * `demo.c` : programme d'exemple. N'inclut que `glide.h` et `conio.h`.
-* `glide.c` : le dessin et le tampon. Utilise `video_buffer`, defini dans
-  `mfb.c`, par une declaration `extern`.
+* `glide.c` : le dessin et les deux tampons. On dessine dans `backBuffer` ;
+  `grBufferSwap` echange les pointeurs, puis montre `frontBuffer`.
 * `mfb.c` : remplace `DOS.C`, `VIDEO.ASM` et la carte VGA. Contient la
-  memoire video (`video_buffer`), la palette, le retour vertical, la
-  fenetre et le clavier.
+  palette, le retour vertical, la fenetre et le clavier.
 * `conio.h` : `kbhit` et `getch`, comme sous DOS. Definis dans `mfb.c`.
+  Une fleche envoie deux codes, 0 puis le sien, comme sous DOS.
 
 
 Regles

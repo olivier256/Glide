@@ -11,26 +11,22 @@
 #include "conio.h"
 #include "glide.h"
 
-#define SCALE 3		/* taille d'un pixel VGA dans la fenêtre */
+#define SCALE 2		/* taille d'un pixel dans la fenêtre */
 #define ESC 27
 #define KEYS 16		/* touches en attente, comme le BIOS */
-
-/* La mémoire vidéo : un octet par pixel, comme en A000h. */
-static unsigned char vga_memory[WIDTH * HEIGHT];
-unsigned char * const video_buffer = vga_memory;
 
 extern void setOpaqueTitleBar(void);	/* Defini dans window.m */
 
 static struct mfb_window *window;	/* NULL : pas de fenêtre, ou fermée */
 static uint32_t palette[256];
-static uint32_t pixels[WIDTH * HEIGHT];
+static uint32_t *pixels;		/* l'image traduite, pour MiniFB */
 
 /* ----------------------------------------------------------- Palette */
 
 /* La VGA code chaque composante sur 6 bits (0 à 63). */
 static void setColor(int i, int r, int g, int b) {
 	palette[i] = MFB_RGB(r * 255 / 63, g * 255 / 63, b * 255 / 63);
-}
+} 
 
 /* La palette par défaut du mode 13h, telle que le BIOS la charge. */
 static void initPalette(void) {
@@ -94,6 +90,14 @@ static void pushKey(int c) {
 	}
 }
 
+/* Une flèche envoie deux codes, comme sous DOS : 0, puis le sien */
+static void pushArrow(int c) {
+	if (keyCount + 2 <= KEYS) {
+		pushKey(0);
+		pushKey(c);
+	}
+}
+
 /* Les touches qui ne produisent pas de caractère affichable */
 static void onKey(struct mfb_window *w, mfb_key key, mfb_key_mod mod, bool isPressed) {
 	(void) w;
@@ -105,6 +109,10 @@ static void onKey(struct mfb_window *w, mfb_key key, mfb_key_mod mod, bool isPre
 	case MFB_KB_KEY_KP_ENTER:	pushKey('\r'); break;
 	case MFB_KB_KEY_TAB:		pushKey('\t'); break;
 	case MFB_KB_KEY_BACKSPACE:	pushKey('\b'); break;
+	case MFB_KB_KEY_UP:			pushArrow(72); break;
+	case MFB_KB_KEY_LEFT:		pushArrow(75); break;
+	case MFB_KB_KEY_RIGHT:		pushArrow(77); break;
+	case MFB_KB_KEY_DOWN:		pushArrow(80); break;
 	default: break;
 	}
 }
@@ -160,8 +168,9 @@ static unsigned int screenRate(void) {
 
 void grGlideInit_hook(void) {
 	initPalette();
-	window = mfb_open("Glide", WIDTH * SCALE, HEIGHT * SCALE);
-	if (window == NULL) {
+	pixels = malloc(getScreenWidth() * getScreenHeight() * sizeof(uint32_t));
+	window = mfb_open("Glide", getScreenWidth() * SCALE, getScreenHeight() * SCALE);
+	if (pixels == NULL || window == NULL) {
 		printf("Could not open window\n");
 		exit(1);
 	}
@@ -169,6 +178,12 @@ void grGlideInit_hook(void) {
 	mfb_set_keyboard_callback(window, onKey);
 	mfb_set_char_input_callback(window, onChar);
 	mfb_set_target_fps(screenRate());
+}
+
+/* Le texte va dans le Terminal, pas sur l'image : rien à positionner. */
+void gotoxy(int x, int y) {
+	(void) x;
+	(void) y;
 }
 
 void grGlideShutdown(void) {
@@ -198,15 +213,15 @@ int grSstVRetraceOn(void) {
 	return on;
 }
 
-/* Le travail de la carte VGA : traduire la mémoire vidéo et l'afficher */
-void grBufferSwap_hook(void) {
-	int i;
+/* Le travail de la carte VGA : traduire le front buffer et l'afficher */
+void grBufferSwap_hook(const unsigned char *frontBuffer) {
+	unsigned int i, n = getScreenWidth() * getScreenHeight();
 
 	if (window == NULL) return;
-	for (i = 0; i < WIDTH * HEIGHT; i++) {
-		pixels[i] = palette[video_buffer[i]];
+	for (i = 0; i < n; i++) {
+		pixels[i] = palette[frontBuffer[i]];
 	}
-	if (mfb_update_ex(window, pixels, WIDTH, HEIGHT) < 0) {
+	if (mfb_update_ex(window, pixels, getScreenWidth(), getScreenHeight()) < 0) {
 		window = NULL;
 	}
 }

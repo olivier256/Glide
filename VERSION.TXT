@@ -1,3 +1,5 @@
+20261226T2010	Portage de grDrawTriangle, du clipping en x et de la démo au clavier
+20261223T2040	Double buffering : front et back buffers, échange de pointeurs
 20261223T1937	Portage de Glide_DOS vers macOS / MiniFB
 2026122314T32	grDrawTriangle, lower half
 20261222T2213	grDrawTriangle, upper half

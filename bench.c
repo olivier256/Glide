@@ -11,6 +11,7 @@ int main(void) {
 	clock_t debut, duree;
 	int n;
 
+	grSstWinOpen(GR_RESOLUTION_320x200);
 	grGlideInit();
 	debut = clock();
 	for (n = 0 ; n < TOURS ; n++) {
