@@ -13,28 +13,25 @@
 #endif
 
 #define DEBUG
-
 #ifndef TRACE
-
 #ifdef DEBUG
 #define TRACE(args) printf args
 #else
 #define TRACE(args)
 #endif
-
 #endif
 
 static unsigned char * frameBuffer;
-
 static unsigned int _screenWidth, _screenHeight;
 static unsigned int _clipMinX, _clipMinY, _clipMaxX, _clipMaxY;
 
+static void drawFullTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c);
+static void drawUpperTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c, GrVertex * const d);
+static void drawLowerTriangle(const GrVertex *d, const GrVertex *e, const GrVertex *c);
 void grClipWindow(unsigned int minx, unsigned int miny, unsigned int maxx, unsigned int maxy);
 
 
-/*
- * opens the graphics display device
- */
+/** opens the graphics display device */
 void grSstWinOpen(GrScreenResolution_t res) {
 	if (res == GR_RESOLUTION_320x200) {
 		_screenWidth = 320;
@@ -67,8 +64,7 @@ unsigned int getClipMaxY(void) {
 }
 
 /**
- * @brief	initialize the Glide library
- *
+ * initialize the Glide library
  * `grGlideInit` initializes the Glide library, performing tasks such as
  * finding any installed Voodoo Graphics subsystems, allocating memory,
  * and initializing state variables. `grGlideInit` must be called
@@ -187,18 +183,77 @@ void vertexClip(GrVertex *dst, const GrVertex *src) {
 	dst->color = src->color;
 }
 
+
+/**
+ * @brief draw a triangle
+ *
+ * Dessine le triangle clockwise ABC, dont le sommet le plus haut est A.
+ */
+void grDrawTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c) {
+	TRACE(("grDrawTriangle\n"));
+	vertexPrint("a= ", a);
+	vertexPrint("b= ", b);
+	vertexPrint("c= ", c);
+	if (b->y < a->y) {
+		if (c->y < b->y) {
+			TRACE(("\ta est le sommet\n"));
+			drawFullTriangle(c, a, b);
+		} else {
+			TRACE(("\tb est le sommet\n"));
+			drawFullTriangle(b, c, a);
+		}
+	} else {
+		if (c->y < a->y) {
+			TRACE(("\tc est le sommet\n"));
+			drawFullTriangle(c, a, b);
+		} else {
+			TRACE(("\ta est le sommet\n"));
+			drawFullTriangle(a, b, c);
+		}
+	}
+}
+
+
+/**
+ * Dessine un triangle complet ABC, dont le point A est le sommet
+ * (c'est-a-dire, celui dont le `y` est le plus petit). On dessine
+ * la partie haute (ADC ou ABD), puis la partie basse (CDB ou DBC).
+ * Ecarte les triangles counter-clockwise, qui tournent le dos a la camera.
+ */
+static void drawFullTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c) {
+	GrVertex d;
+	TRACE(("drawFullTriangle\n"));
+	vertexPrint("a= ", a);
+	vertexPrint("b= ", b);
+	vertexPrint("c= ", c);
+	if (!(a->y < b->y && a->y < c->y)) {
+		fprintf(stderr, "\tLe point A doit etre le plus haut\n");
+		abort();
+	}
+	if (c->y < b->y) {
+		/*
+		 * C est plus haut que B, D est le projete de C sur [AB].
+		 * On fait ADC, puis CDB
+		 */
+		drawUpperTriangle(a, b, c, &d);
+		drawLowerTriangle(c, &d, b);
+	} else {
+		/**
+		 * B est plus haut que C, D est le projete de B sur [AC].
+		 * On fait ABD, puis DBC
+		 */
+		drawUpperTriangle(a, b, c, &d);
+		drawLowerTriangle(&d, b, c);
+	}
+}
+
 /**
  * Dessing la partie haute d'un triangle ABC clockwise ABC, dont le
  * sommet le plus haut est A, et le base horizontale est [DB] ou [CD],
  * avec D le projete de B sur [AC] si B est plus haut que C,
  * ou le projete de C sur [AB] si C est plus haut que B, respectivement.
  */
-static void drawUpperTriangle(
-	const GrVertex *a,
-	const GrVertex *b,
-	const GrVertex *c,
-	GrVertex * const d)
-{
+static void drawUpperTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c, GrVertex * const d) {
 	/* Les points qui parcourent les segments [AC] et [AB], respectt */
 	GrVertex wLeft, wRight;
 	float stepLeft = (c->x - a->x) / (c->y - a->y);
@@ -249,11 +304,7 @@ static void drawUpperTriangle(
  * Dessine la partie basse d'un triangle DEC, clockwise, dont la base
  * [DE] est horizontale et en haut, et le point C est le sommet bas.
  */
-static void drawLowerTriangle(
-	const GrVertex *d,
-	const GrVertex *e,
-	const GrVertex *c)
-{
+static void drawLowerTriangle(const GrVertex *d, const GrVertex *e, const GrVertex *c) {
 	/* Les points qui parcourent les segments [AC] et [AB], respectt */
 	GrVertex wLeft, wRight;
 	float stepLeft = (d->x - c->x) / (d->y - c->y);
@@ -290,68 +341,3 @@ static void drawLowerTriangle(
 	} while (wLeft.y < c->y && wRight.y < c->y);
 }
 
-/**
- * Dessine un triangle complet ABC, dont le point A est le sommet
- * (c'est-a-dire, celui dont le `y` est le plus petit). On dessine
- * la partie haute (ADC ou ABD), puis la partie basse (CDB ou DBC).
- * Ecarte les triangles counter-clockwise, qui tournent le dos a la camera.
- */
-static void drawFullTriangle(
-	const GrVertex *a,
-	const GrVertex *b,
-	const GrVertex *c)
-{
-	GrVertex d;
-	TRACE(("drawFullTriangle\n"));
-	vertexPrint("a= ", a);
-	vertexPrint("b= ", b);
-	vertexPrint("c= ", c);
-	if (!(a->y < b->y && a->y < c->y)) {
-		fprintf(stderr, "\tLe point A doit etre le plus haut\n");
-		abort();
-	}
-	if (c->y < b->y) {
-		/*
-		 * C est plus haut que B, D est le projete de C sur [AB].
-		 * On fait ADC, puis CDB
-		 */
-		drawUpperTriangle(a, b, c, &d);
-		drawLowerTriangle(c, &d, b);
-	} else {
-		/**
-		 * B est plus haut que C, D est le projete de B sur [AC].
-		 * On fait ABD, puis DBC
-		 */
-		drawUpperTriangle(a, b, c, &d);
-		drawLowerTriangle(&d, b, c);
-	}
-}
-
-/**
- * @brief draw a triangle
- *
- * Dessine le triangle clockwise ABC, dont le sommet le plus haut est A.
- */
-void grDrawTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c) {
-	TRACE(("grDrawTriangle\n"));
-	vertexPrint("a= ", a);
-	vertexPrint("b= ", b);
-	vertexPrint("c= ", c);
-	if (b->y < a->y) {
-		if (c->y < b->y) {
-			TRACE(("\ta est le sommet\n"));
-			drawFullTriangle(c, a, b);
-		} else {
-			TRACE(("\tb est le sommet\n"));
-			drawFullTriangle(b, c, a);
-		}
-	} else {
-		if (c->y < a->y) {
-			TRACE(("\tc est le sommet\n"));
-			drawFullTriangle(c, a, b);
-		} else {
-			TRACE(("\ta est le sommet\n"));
-			drawFullTriangle(a, b, c);
-		}
-	}
-}
