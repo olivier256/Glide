@@ -46,7 +46,7 @@ int main(void) {
 	GrVertex c0 = {120, 100, RED};
 	GrVertex o = {160, 100, BLACK};
 	GrVertex a, b, c;
-	// float theta = 4.990026F;
+	/* float theta = 4.990026F;	*/
 	float theta = 0.F;
 	int key;
 	int done = 0;

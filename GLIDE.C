@@ -6,9 +6,8 @@
 
 #define GR_MAX_LINES_NUMBER 1024
 
-#define DEBUG
 
-extern unsigned char far * const video_buffer; /* Defini dans DOS.C */
+extern unsigned char _far * const video_buffer; /* Defini dans DOS.C */
 static unsigned char * frameBuffer;
 
 static unsigned int _screenWidth, _screenHeight;
@@ -86,7 +85,17 @@ void grClipWindow(unsigned int minx, unsigned int miny, unsigned int maxx, unsig
 void grDrawPoint(const GrVertex *a) {
 	unsigned int x = (unsigned int) a->x;
 	unsigned int y = (unsigned int) a->y;
-	frameBuffer[getScreenWidth() * y + x] = a->color;
+	if (a->x >= getClipMinX()
+		&& a->x < getClipMaxX()
+		&& a->y >= getClipMinY()
+		&& a->y < getClipMaxY())
+	{
+		frameBuffer[getScreenWidth() * y + x] = a->color;
+	} else {
+#ifdef DEBUG
+		printf("Point {%f, %f} was clipped.\n", a->x, a->y);
+#endif		
+	}
 }
 
 /**
@@ -142,7 +151,7 @@ void vertexRotate(GrVertex *v, GrVertex *o, float theta) {
 }
 
 void vertexPrint(char * prefix, const GrVertex *v) {
-	printf("%s%f\t%f\t%u\n", prefix, v->x, v->y, v->color);
+	printf("%s{%f, %f, %u}\n", prefix, v->x, v->y, v->color);
 }
 
 /**
@@ -161,138 +170,121 @@ void vertexClip(GrVertex *dst, const GrVertex *src) {
 	dst->color = src->color;
 }
 
-/* Dessine un triangle */
-static void _drawTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c) {
-	GrVertex wAB, wAC, nAB, nAC, nBC;
-	float stepAB = (b->x - a->x) / (b->y - a->y);
-	float stepAC = (c->x - a->x) / (c->y - a->y);
-
-	vertexCopy(&wAB, a);
-	vertexCopy(&wAC, a);
-	do {
-		vertexClip(&wAB, &nAB);
-		vertexClip(&wAC, &nAC);
-#ifdef DEBUG
-		vertexPrint("a= ", a);
-		vertexPrint("b= ", b);
-		vertexPrint("c= ", c);
-		printf("stepAB=%f\n", stepAB);
-		printf("stepAC=%f\n", stepAC);
-		vertexPrint("wAB= ", &wAB);
-		vertexPrint("wAC= ", &wAC);
-		vertexPrint("nAB= ", &nAB);
-		vertexPrint("nAC= ", &nAC);
-#endif
-		vertexCopy(&nBC, &nAB);
-		do {
-#ifdef DEBUG
-			vertexPrint("\tnBC= ", &nBC);
-#endif
-			grDrawPoint(&nBC);
-			nBC.x++;
-		} while (nBC.x < nAC.x);
-		wAB.x += stepAB;
-		wAB.y++;
-		wAC.x += stepAC;
-		wAC.y++;
-	} while (wAB.y < b->y && wAC.y < c->y);
-	
-#ifdef DEBUG
-	printf("Partie basse\n");
-#endif
-	
-	if (b->y > c->y) {
-		stepAC = (c->x - b->x) / (c->y - b->y);
-	} else {
-		stepAB = (b->x - c->x) / (b->y - c->y);
-	}
-	do {
-		vertexClip(&wAB, &nAB);
-		vertexClip(&wAC, &nAC);
-#ifdef DEBUG
-		vertexPrint("a= ", a);
-		vertexPrint("b= ", b);
-		vertexPrint("c= ", c);
-		printf("stepAB=%f\n", stepAB);
-		printf("stepAC=%f\n", stepAC);
-		vertexPrint("wAB= ", &wAB);
-		vertexPrint("wAC= ", &wAC);
-		vertexPrint("nAB= ", &nAB);
-		vertexPrint("nAC= ", &nAC);
-#endif
-		vertexCopy(&nBC, &nAB);
-		do {
-#ifdef DEBUG
-			vertexPrint("\tnBC= ", &nBC);
-#endif
-			grDrawPoint(&nBC);
-			nBC.x++;
-		} while (nBC.x < nAC.x);
-		wAB.x += stepAB;
-		wAB.y++;
-		wAC.x += stepAC;
-		wAC.y++;
-	} while (wAB.y < c->y || wAC.y < b->y);
-#ifdef DEBUG
-	printf("Fin du triangle\n\n");
-#endif
-}
-
-static float drawUpperTriangle(
+/**
+ * Dessing la partie haute d'un triangle ABC clockwise ABC, dont le
+ * sommet le plus haut est A, et le base horizontale est [DB] ou [CD],
+ * avec D le projet‚ de B sur [AC] si B est plus haut que C,
+ * ou le projet‚ de C sur [AB] si C est plus haut que B, respectivement.
+ */
+static void drawUpperTriangle(
 	const GrVertex *a,
 	const GrVertex *b,
 	const GrVertex *c,
 	GrVertex * const d)
 {
-	GrVertex wLeft, wRight, nLeft, nRight, nLR;
-	float stepLeft = (b->x - a->x) / (b->y - a->y);
-	float stepAC = (c->x - a->x) / (c->y - a->y);
+	/* Les points qui parcourent les segments [AC] et [AB], respectt */
+	GrVertex wLeft, wRight;
+	float stepLeft = (c->x - a->x) / (c->y - a->y);
+	float stepRight = (b->x - a->x) / (b->y - a->y);
 #ifdef DEBUG
 	printf("drawUpperTriangle\n");
 	vertexPrint("a= ", a);
 	vertexPrint("b= ", b);
 	vertexPrint("c= ", c);
 #endif
+	if (stepLeft >= stepRight) {
+#ifdef DEBUG
+		printf("\tLe triangle n'est PAS clockwise\n");
+#endif		
+	}
 
 	if ((b->y - a->y) < 1.0F) {
+#ifdef DEBUG
+		printf("\tyB ~ yA. On ne dessine que la partie basse\n");
+#endif
 		vertexCopy(d, a);
-		return (c->x - a->x) / (c->y - a->y);
+		return;
 	}
 	if ((c->y - a->y) < 1.0F) {
+#ifdef DEBUG
+		printf("\tyC ~ yA. On ne dessine que la partie basse\n");
+#endif
 		vertexCopy(d, a);
-		return (b->x - a->x) / (b->y - a->y);
+		return;
 	}
 
 	vertexCopy(&wLeft, a);
 	vertexCopy(&wRight, a);
 	do {
-		vertexClip(&nLeft, &wLeft);
-		vertexClip(&nRight, &wRight);
-		vertexCopy(&nLR, &nLeft);
-		do {
-			grDrawPoint(&nLR);
-			nLR.x++;
-		} while (nLR.x < nRight.x);
+		unsigned int x, y = (unsigned int) wLeft.y;
+		for (
+			x = max((unsigned int) wLeft.x, getClipMinX()) ;
+			x < min((unsigned int) wRight.x, getClipMaxX()) ;
+			x++)
+		{
+			frameBuffer[getScreenWidth() * y + x] = a->color;
+		}
 		wLeft.x += stepLeft;
-		wLeft.y++;
-		wRight.x += stepAC;
-		wRight.y++;
+		wLeft.y += 1.0F;
+		wRight.x += stepRight;
+		wRight.y += 1.0F;
 	} while (wLeft.y < b->y && wRight.y < c->y);
 	if (c->y < b->y) {
 		vertexCopy(d, &wRight);
-		return stepLeft;
 	} else {
 		vertexCopy(d, &wLeft);
-		return stepAC;
 	}
 }
 
+/**
+ * Dessine la partie basse d'un triangle DEC, clockwise, dont la base
+ * [DE] est horizontale et en haut, et le point C est le sommet bas.
+ */
 static void drawLowerTriangle(
 	const GrVertex *d,
 	const GrVertex *e,
-	const GrVertex *c,
-	float step)
+	const GrVertex *c)
 {
+	/* Les points qui parcourent les segments [AC] et [AB], respectt */
+	GrVertex wLeft, wRight;
+	float stepLeft = (d->x - c->x) / (d->y - c->y);
+	float stepRight = (e->x - c->x) / (e->y - c->y);
+#ifdef DEBUG
+	printf("drawLowerTriangle\n");
+	vertexPrint("d= ", d);
+	vertexPrint("e= ", e);
+	vertexPrint("c= ", c);
+#endif
+
+	if (fabs(d->y - c->y) < 1.0F) {
+#ifdef DEBUG
+		printf("\tyD ~ yC. On ne dessine pas la partie basse\n");
+#endif
+		return;
+	}
+	if (fabs(e->y - c->y) < 1.0F) {
+#ifdef DEBUG
+		printf("\tyE ~ yC. On ne dessine pas la partie basse\n");
+#endif
+		return;
+	}
+
+	vertexCopy(&wLeft, d);
+	vertexCopy(&wRight, e);
+	do {
+		unsigned int x, y = (unsigned int) wLeft.y;
+		for (
+			x = max((unsigned int) wLeft.x, getClipMinX()) ;
+			x < min((unsigned int) wRight.x, getClipMaxX()) ;
+			x++)
+		{
+			frameBuffer[getScreenWidth() * y + x] = wLeft.color;
+		}
+		wLeft.x += stepLeft;
+		wLeft.y += 1.0F;
+		wRight.x += stepRight;
+		wRight.y += 1.0F;
+	} while (wLeft.y < c->y && wRight.y < c->y);
 }
 
 /**
@@ -307,7 +299,6 @@ static void drawFullTriangle(
 	const GrVertex *c)
 {
 	GrVertex d;
-	float stepAC, stepAB;
 #ifdef DEBUG
 	printf("drawFullTriangle\n");
 	vertexPrint("a= ", a);
@@ -315,29 +306,30 @@ static void drawFullTriangle(
 	vertexPrint("c= ", c);
 #endif
 	if (!(a->y < b->y && a->y < c->y)) {
-		fprintf(stderr, "Le point A doit ˆtre le plus haut\n");
-		abort();
-	}
-	if (c->x > b->x) {
-		fprintf(stderr, "Les sommets doivent ˆtre clockwise\n");
+		fprintf(stderr, "\tLe point A doit ˆtre le plus haut\n");
 		abort();
 	}
 	if (c->y < b->y) {
-		// D parcourt AB. On fait ADC, puis CDB
-		stepAB = drawUpperTriangle(a, b, c, &d);
-		drawLowerTriangle(c, &d, b, stepAB);
+		/*
+		 * C est plus haut que B, D est le projet‚ de C sur [AB].
+		 * On fait ADC, puis CDB
+		 */
+		drawUpperTriangle(a, b, c, &d);
+		drawLowerTriangle(c, &d, b);
 	} else {
-		// D parcourt AC. On fait ABD, puis DBC
-		stepAC = drawUpperTriangle(a, b, c, &d);
-		drawLowerTriangle(&d, b, c, stepAC);
+		/**
+		 * B est plus haut que C, D est le projet‚ de B sur [AC].
+		 * On fait ABD, puis DBC
+		 */
+		drawUpperTriangle(a, b, c, &d);
+		drawLowerTriangle(&d, b, c);
 	}
 }
 
 /**
  * @brief draw a triangle
  *
- * Trie les vertices A en haut, B … gauche et C … droite. Le triangle
- * doit ˆtre clockwise.
+ * Dessine le triangle clockwise ABC, dont le sommet le plus haut est A.
  */
 void grDrawTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c) {
 #ifdef DEBUG
@@ -348,14 +340,26 @@ void grDrawTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c) {
 #endif
 	if (b->y < a->y) {
 		if (c->y < b->y) {
+#ifdef DEBUG
+			printf("\ta est le sommet\n");
+#endif
 			drawFullTriangle(c, a, b);
 		} else {
+#ifdef DEBUG
+			printf("\tb est le sommet\n");
+#endif
 			drawFullTriangle(b, c, a);
 		}
 	} else {
 		if (c->y < a->y) {
+#ifdef DEBUG
+			printf("\tc est le sommet\n");
+#endif
 			drawFullTriangle(c, a, b);
 		} else {
+#ifdef DEBUG
+			printf("\ta est le sommet\n");
+#endif
 			drawFullTriangle(a, b, c);
 		}
 	}

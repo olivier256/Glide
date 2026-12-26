@@ -11,8 +11,10 @@
 #   /AC      modele compact : code < 64 Ko, pointeurs de donnees sur 32 bits
 #   /FPi87   virgule flottante par le coprocesseur (CLIBC7.LIB)
 #   /W3      avertissements
+#   /W4      avertissements suppl‚mentaires
 #   /WX      chaque avertissement est un warning
-CFLAGS = /nologo /c /AC /FPi87 /W3
+#   /Za      ANSI C. D‚sactive les extensions Microsoft
+CFLAGS = /nologo /c /AC /FPi87 /W4 /Za
 
 # Assembleur
 #   /Cx      garde la casse des noms publics (_setVideoMode)

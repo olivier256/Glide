@@ -1,12 +1,13 @@
-#include <conio.h>	/* inp */
+#include <conio.h>
 #include <dos.h>
-#include <signal.h>	/* signal */
-#include <stdlib.h>	/* exit */
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 #define INPUT_STATUS_1_REGISTER 0x3DA
 #define V_RETRACE 0x08
 
-unsigned char far * const video_buffer = (unsigned char far *) 0xA0000000L;
+unsigned char _far * const video_buffer = (unsigned char _far *) 0xA0000000L;
 
 extern void setVideoMode(unsigned char mode);	/* Definie dans VIDEO.ASM */
 
@@ -16,6 +17,7 @@ void grGlideShutdown(void) {
 
 /* Ctrl + C : on remet le mode texte avant que DOS n'arrete le programme */
 static void onBreak(int sig) {
+	fprintf(stderr, "sig=%d\n", sig);
 	grGlideShutdown();
 	exit(1);
 }

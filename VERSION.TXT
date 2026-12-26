@@ -1,0 +1,10 @@
+20261226T1830	grDrawTriangle
+20261226T1128	WIP grDrawUpperTriangle
+20261226T1045	WIP grDrawUpperTriangle
+20261225T2300	WIP grDrawUpperTriangle
+20261225T0113	Migration vers Microsoft C 6.0
+2026122314T32	grDrawTriangle, lower half
+20261222T2213	grDrawTriangle, upper half
+20261222T1847	Single Buffering
+20261222T1801	0002, 0003. Modäle compact, double buffering
+20261222T1217	Abstraction DOS
