@@ -12,6 +12,18 @@
 #define min(a,b)	(((a) < (b)) ? (a) : (b))
 #endif
 
+#define DEBUG
+
+#ifndef TRACE
+
+#ifdef DEBUG
+#define TRACE(args) printf args
+#else
+#define TRACE(args)
+#endif
+
+#endif
+
 static unsigned char * frameBuffer;
 
 static unsigned int _screenWidth, _screenHeight;
@@ -99,9 +111,7 @@ void grDrawPoint(const GrVertex *a) {
 	{
 		frameBuffer[getScreenWidth() * y + x] = a->color;
 	} else {
-#ifdef DEBUG
-		printf("Point {%f, %f} was clipped.\n", a->x, a->y);
-#endif		
+		TRACE(("Point {%f, %f} was clipped.\n", a->x, a->y));
 	}
 }
 
@@ -158,7 +168,7 @@ void vertexRotate(GrVertex *v, GrVertex *o, float theta) {
 }
 
 void vertexPrint(char * prefix, const GrVertex *v) {
-	printf("%s{%f, %f, %u}\n", prefix, v->x, v->y, v->color);
+	TRACE(("%s{%f, %f, %u}\n", prefix, v->x, v->y, v->color));
 }
 
 /**
@@ -193,29 +203,21 @@ static void drawUpperTriangle(
 	GrVertex wLeft, wRight;
 	float stepLeft = (c->x - a->x) / (c->y - a->y);
 	float stepRight = (b->x - a->x) / (b->y - a->y);
-#ifdef DEBUG
-	printf("drawUpperTriangle\n");
+	TRACE(("drawUpperTriangle\n"));
 	vertexPrint("a= ", a);
 	vertexPrint("b= ", b);
 	vertexPrint("c= ", c);
-#endif
 	if (stepLeft >= stepRight) {
-#ifdef DEBUG
-		printf("\tLe triangle n'est PAS clockwise\n");
-#endif		
+		TRACE(("\tLe triangle n'est PAS clockwise\n"));
 	}
 
 	if ((b->y - a->y) < 1.0F) {
-#ifdef DEBUG
-		printf("\tyB ~ yA. On ne dessine que la partie basse\n");
-#endif
+		TRACE(("\tyB ~ yA. On ne dessine que la partie basse\n"));
 		vertexCopy(d, a);
 		return;
 	}
 	if ((c->y - a->y) < 1.0F) {
-#ifdef DEBUG
-		printf("\tyC ~ yA. On ne dessine que la partie basse\n");
-#endif
+		TRACE(("\tyC ~ yA. On ne dessine que la partie basse\n"));
 		vertexCopy(d, a);
 		return;
 	}
@@ -256,23 +258,17 @@ static void drawLowerTriangle(
 	GrVertex wLeft, wRight;
 	float stepLeft = (d->x - c->x) / (d->y - c->y);
 	float stepRight = (e->x - c->x) / (e->y - c->y);
-#ifdef DEBUG
-	printf("drawLowerTriangle\n");
+	TRACE(("drawLowerTriangle\n"));
 	vertexPrint("d= ", d);
 	vertexPrint("e= ", e);
 	vertexPrint("c= ", c);
-#endif
 
 	if (fabs(d->y - c->y) < 1.0F) {
-#ifdef DEBUG
-		printf("\tyD ~ yC. On ne dessine pas la partie basse\n");
-#endif
+		TRACE(("\tyD ~ yC. On ne dessine pas la partie basse\n"));
 		return;
 	}
 	if (fabs(e->y - c->y) < 1.0F) {
-#ifdef DEBUG
-		printf("\tyE ~ yC. On ne dessine pas la partie basse\n");
-#endif
+		TRACE(("\tyE ~ yC. On ne dessine pas la partie basse\n"));
 		return;
 	}
 
@@ -306,12 +302,10 @@ static void drawFullTriangle(
 	const GrVertex *c)
 {
 	GrVertex d;
-#ifdef DEBUG
-	printf("drawFullTriangle\n");
+	TRACE(("drawFullTriangle\n"));
 	vertexPrint("a= ", a);
 	vertexPrint("b= ", b);
 	vertexPrint("c= ", c);
-#endif
 	if (!(a->y < b->y && a->y < c->y)) {
 		fprintf(stderr, "\tLe point A doit etre le plus haut\n");
 		abort();
@@ -339,34 +333,24 @@ static void drawFullTriangle(
  * Dessine le triangle clockwise ABC, dont le sommet le plus haut est A.
  */
 void grDrawTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c) {
-#ifdef DEBUG
-	printf("grDrawTriangle\n");
+	TRACE(("grDrawTriangle\n"));
 	vertexPrint("a= ", a);
 	vertexPrint("b= ", b);
 	vertexPrint("c= ", c);
-#endif
 	if (b->y < a->y) {
 		if (c->y < b->y) {
-#ifdef DEBUG
-			printf("\ta est le sommet\n");
-#endif
+			TRACE(("\ta est le sommet\n"));
 			drawFullTriangle(c, a, b);
 		} else {
-#ifdef DEBUG
-			printf("\tb est le sommet\n");
-#endif
+			TRACE(("\tb est le sommet\n"));
 			drawFullTriangle(b, c, a);
 		}
 	} else {
 		if (c->y < a->y) {
-#ifdef DEBUG
-			printf("\tc est le sommet\n");
-#endif
+			TRACE(("\tc est le sommet\n"));
 			drawFullTriangle(c, a, b);
 		} else {
-#ifdef DEBUG
-			printf("\ta est le sommet\n");
-#endif
+			TRACE(("\ta est le sommet\n"));
 			drawFullTriangle(a, b, c);
 		}
 	}
