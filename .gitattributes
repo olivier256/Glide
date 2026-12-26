@@ -1,8 +1,4 @@
-# Les sources sont en CRLF et en page de codes 850, pour MS-DOS :
-# git ne doit convertir aucune fin de ligne.
+# git ne convertit aucune fin de ligne.
+# CRLF et ASCII : tout ce qui va sous DOS (*.c, *.h, MAKEFILE, dos/).
+# LF et UTF-8 : ce qui reste sur le Mac (mac/, GNUmakefile, *.md).
 * -text
-
-# diff lisibles malgre les accents en CP850
-*.C   diff
-*.H   diff
-*.ASM diff

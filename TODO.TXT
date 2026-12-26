@@ -1,4 +1,0 @@
-- [ ] 0004	theta={7.300079, 5.000026, 4.990026}
-- [ ] 0001	grDrawTriangle
-- [x] 0003	grBufferClear prend 2.74ms : ce qui est dessin‚ avant est effac‚.
-- [x] 0002	Utiliser memset dans grClearBuffer (GLIDE.C)

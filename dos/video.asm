@@ -1,6 +1,6 @@
-; VIDEO.ASM - Changement de mode video par le BIOS (INT 10h, AH=00h)
-; Assembl‚ en COMPACT pour compatibilit‚ avec le reste du code
-; ml /c /Cx /FoOBJ\VIDEO.OBJ VIDEO.ASM
+; video.asm - Changement de mode video par le BIOS (INT 10h, AH=00h)
+; Assemble en COMPACT pour compatibilite avec le reste du code
+; ml /c /Cx /FoOBJ\VIDEO.OBJ dos\video.asm
 
 	.MODEL	COMPACT
 	.CODE

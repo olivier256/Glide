@@ -1,15 +1,20 @@
+/*
+ * dos.c - Le materiel sous DOS : carte VGA et clavier. mac/mfb.c pour le Mac.
+ */
 #include <conio.h>
 #include <dos.h>
+#include <memory.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "glide.h"
 
 #define INPUT_STATUS_1_REGISTER 0x3DA
 #define V_RETRACE 0x08
 
-unsigned char _far * const video_buffer = (unsigned char _far *) 0xA0000000L;
+static unsigned char _far * const video_buffer = (unsigned char _far *) 0xA0000000L;
 
-extern void setVideoMode(unsigned char mode);	/* Definie dans VIDEO.ASM */
+extern void setVideoMode(unsigned char mode);	/* Definie dans video.asm */
 
 void grGlideShutdown(void) {
 	setVideoMode(0x03);
@@ -27,6 +32,11 @@ void grGlideInit_hook(void) {
 	setVideoMode(0x13);
 }
 
+/* Copie l'image dans la memoire de la carte VGA */
+void grBufferSwap_hook(const unsigned char *frameBuffer) {
+	memcpy(video_buffer, frameBuffer, getScreenWidth() * getScreenHeight());
+}
+
 int grSstVRetraceOn(void) {
 	if (inp(INPUT_STATUS_1_REGISTER) & V_RETRACE) {
 		return 1;
@@ -34,7 +44,7 @@ int grSstVRetraceOn(void) {
 	return 0;
 }
 
-/** Positionne le curseur … l'emplacement (x, y). D‚fini dans DOS.C */
+/** Positionne le curseur a l'emplacement (x, y). */
 void gotoxy(int x, int y) {
 	union REGS r;
 	r.h.ah = 2;	/* INT 10h, fonction 02h : placer le curseur	*/

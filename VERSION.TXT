@@ -1,3 +1,4 @@
+20261226T2100	Fusion de Glide_DOS et Glide_MiniFB : un code commun, dos/ et mac/
 20261226T1830	grDrawTriangle
 20261226T1128	WIP grDrawUpperTriangle
 20261226T1045	WIP grDrawUpperTriangle
@@ -6,5 +7,5 @@
 2026122314T32	grDrawTriangle, lower half
 20261222T2213	grDrawTriangle, upper half
 20261222T1847	Single Buffering
-20261222T1801	0002, 0003. Modäle compact, double buffering
+20261222T1801	0002, 0003. Modele compact, double buffering
 20261222T1217	Abstraction DOS

@@ -1,9 +1,9 @@
 /*
- * DEMO.C - Un triangle a tourner au clavier.
+ * demo.c - Un triangle a tourner au clavier.
  *
  *   gauche, droite   tourner d'un petit pas
  *   haut, bas        tourner d'un grand pas
- *   espace           ecrire l'angle et les sommets a l'ecran
+ *   espace           ecrire l'angle et les sommets
  *   Echap            quitter
  */
 #include <conio.h>
@@ -30,7 +30,7 @@
 
 extern void gotoxy(int, int);
 
-/* Ecrit par-dessus l'image, en haut a gauche */
+/* Sous DOS, ecrit par-dessus l'image. Sur Mac, dans le Terminal. */
 static void printState(float theta, const GrVertex *a, const GrVertex *b, const GrVertex *c) {
 	gotoxy(1, 1);
 	printf("theta %f\n", theta);

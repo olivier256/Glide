@@ -1,24 +1,25 @@
 /*
- * BENCH.C - Mesure la duree de grBufferClear
+ * bench.c - Mesure la duree de grBufferClear
  */
 #include <stdio.h>
 #include <time.h>
-#include "GLIDE.H"
-
-#define TOURS 100
+#include "glide.h"
 
 int main(void) {
 	clock_t debut, duree;
-	int n;
+	long tours = 0;
 
+	grSstWinOpen(GR_RESOLUTION_320x200);
 	grGlideInit();
+	/* Une seconde de mesure, que la machine soit lente ou rapide */
 	debut = clock();
-	for (n = 0 ; n < TOURS ; n++) {
+	do {
 		grBufferClear(0);
-	}
-	duree = clock() - debut;
+		tours++;
+		duree = clock() - debut;
+	} while (duree < CLOCKS_PER_SEC);
 	grGlideShutdown();
-	
-	printf("%.2f ms par effacement\n", duree * 1000.0 / CLK_TCK / TOURS);
+
+	printf("%.4f ms par effacement\n", duree * 1000.0 / CLOCKS_PER_SEC / tours);
 	return 0;
 }

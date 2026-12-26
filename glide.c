@@ -6,8 +6,14 @@
 
 #define GR_MAX_LINES_NUMBER 1024
 
+/* Sous DOS, ces macros viennent de stdlib.h */
+#ifndef max
+#define max(a,b)	(((a) > (b)) ? (a) : (b))
+#endif
+#ifndef min
+#define min(a,b)	(((a) < (b)) ? (a) : (b))
+#endif
 
-extern unsigned char _far * const video_buffer; /* Defini dans DOS.C */
 static unsigned char * frameBuffer;
 
 static unsigned int _screenWidth, _screenHeight;
@@ -126,7 +132,7 @@ void grBufferSwap(int swap_interval) {
 		while (!grSstVRetraceOn()) ;
 	}
 
-	memcpy(video_buffer, frameBuffer, getScreenWidth() * getScreenHeight());
+	grBufferSwap_hook(frameBuffer);
 }
 
 /** copy into *dst the GrVertex *src */
@@ -173,8 +179,8 @@ void vertexClip(GrVertex *dst, const GrVertex *src) {
 /**
  * Dessing la partie haute d'un triangle ABC clockwise ABC, dont le
  * sommet le plus haut est A, et le base horizontale est [DB] ou [CD],
- * avec D le projet‚ de B sur [AC] si B est plus haut que C,
- * ou le projet‚ de C sur [AB] si C est plus haut que B, respectivement.
+ * avec D le projete de B sur [AC] si B est plus haut que C,
+ * ou le projete de C sur [AB] si C est plus haut que B, respectivement.
  */
 static void drawUpperTriangle(
 	const GrVertex *a,
@@ -289,9 +295,9 @@ static void drawLowerTriangle(
 
 /**
  * Dessine un triangle complet ABC, dont le point A est le sommet
- * (c'est-…-dire, celui dont le `y` est le plus petit). On dessine
+ * (c'est-a-dire, celui dont le `y` est le plus petit). On dessine
  * la partie haute (ADC ou ABD), puis la partie basse (CDB ou DBC).
- * Ecarte les triangles counter-clockwise, qui tournent le dos … la cam‚ra.
+ * Ecarte les triangles counter-clockwise, qui tournent le dos a la camera.
  */
 static void drawFullTriangle(
 	const GrVertex *a,
@@ -306,19 +312,19 @@ static void drawFullTriangle(
 	vertexPrint("c= ", c);
 #endif
 	if (!(a->y < b->y && a->y < c->y)) {
-		fprintf(stderr, "\tLe point A doit ˆtre le plus haut\n");
+		fprintf(stderr, "\tLe point A doit etre le plus haut\n");
 		abort();
 	}
 	if (c->y < b->y) {
 		/*
-		 * C est plus haut que B, D est le projet‚ de C sur [AB].
+		 * C est plus haut que B, D est le projete de C sur [AB].
 		 * On fait ADC, puis CDB
 		 */
 		drawUpperTriangle(a, b, c, &d);
 		drawLowerTriangle(c, &d, b);
 	} else {
 		/**
-		 * B est plus haut que C, D est le projet‚ de B sur [AC].
+		 * B est plus haut que C, D est le projete de B sur [AC].
 		 * On fait ABD, puis DBC
 		 */
 		drawUpperTriangle(a, b, c, &d);

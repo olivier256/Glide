@@ -1,6 +1,10 @@
+# Makefile de Glide pour macOS (sous DOS, nmake lit MAKEFILE)
+
 CC = clang
 CXX = clang++
-CFLAGS = -std=gnu99 -O1 -g -Wall -I. -Iminifb/include
+CFLAGS = -O1 -g -Wall -I. -Imac -Iminifb/include
+# Le code commun reste en C89, pour que Microsoft C 6.0 l'accepte
+C89 = -std=c89 -pedantic
 LIBS = -framework Cocoa -framework Carbon -framework QuartzCore \
 	-framework Metal -framework MetalKit -framework CoreGraphics
 
@@ -21,8 +25,11 @@ bench: obj/bench.o $(LIB_OBJ)
 
 all: demo bench
 
-obj/%.o: %.c glide.h conio.h | obj
-	$(CC) $(CFLAGS) -c -o $@ $<
+obj/%.o: %.c glide.h mac/conio.h | obj
+	$(CC) $(C89) $(CFLAGS) -c -o $@ $<
+
+obj/%.o: mac/%.c glide.h mac/conio.h | obj
+	$(CC) -std=gnu99 $(CFLAGS) -c -o $@ $<
 
 obj/%.o: minifb/src/%.c | obj
 	$(CC) -std=gnu11 $(MFB_FLAGS) -c -o $@ $<
@@ -33,7 +40,7 @@ obj/%.o: minifb/src/%.cpp | obj
 obj/%.o: minifb/src/macos/%.m | obj
 	$(CC) -std=gnu11 $(MFB_FLAGS) -c -o $@ $<
 
-obj/%.o: %.m | obj
+obj/%.o: mac/%.m | obj
 	$(CC) -c -o $@ $<
 
 obj:
@@ -42,4 +49,21 @@ obj:
 clean:
 	rm -rf obj demo bench
 
-.PHONY: all clean
+# Echange avec DOS, par une image de disquette (mtools).
+# Ejecter la disquette dans l'emulateur avant, la remettre apres.
+IMG ?= $(HOME)/Documents/MS-DOS/floppy.img
+COMMUN = glide.c glide.h demo.c bench.c MAKEFILE
+DOS = dos.c video.asm bench2.c
+
+vers-dos:
+	mcopy -o -i "$(IMG)" $(COMMUN) ::
+	mcopy -s -o -i "$(IMG)" dos ::
+
+# Refuse d'ecraser un travail qui n'est pas commite
+depuis-dos:
+	@git diff --quiet HEAD || { echo "Des modifications ne sont pas commitees : git commit d'abord."; exit 1; }
+	mcopy -o -i "$(IMG)" $(addprefix ::,$(COMMUN)) .
+	mcopy -o -i "$(IMG)" $(addprefix ::dos/,$(DOS)) dos
+	git diff --stat
+
+.PHONY: all clean vers-dos depuis-dos

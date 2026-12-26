@@ -1,6 +1,6 @@
 /*
  * mfb.c - Le « matériel » : carte VGA en mode 13h et clavier, avec MiniFB.
- * Remplace DOS.C et VIDEO.ASM.
+ * Remplace dos/dos.c et dos/video.asm.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -213,13 +213,13 @@ int grSstVRetraceOn(void) {
 	return on;
 }
 
-/* Le travail de la carte VGA : traduire le front buffer et l'afficher */
-void grBufferSwap_hook(const unsigned char *frontBuffer) {
+/* Le travail de la carte VGA : traduire le tampon et l'afficher */
+void grBufferSwap_hook(const unsigned char *frameBuffer) {
 	unsigned int i, n = getScreenWidth() * getScreenHeight();
 
 	if (window == NULL) return;
 	for (i = 0; i < n; i++) {
-		pixels[i] = palette[frontBuffer[i]];
+		pixels[i] = palette[frameBuffer[i]];
 	}
 	if (mfb_update_ex(window, pixels, getScreenWidth(), getScreenHeight()) < 0) {
 		window = NULL;

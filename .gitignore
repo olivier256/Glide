@@ -1,13 +1,19 @@
 # Produits par la compilation
+obj/
 OBJ/
+/demo
+/bench
 *.OBJ
 *.EXE
 *.MAP
-TURBOC.$LN
 
 # Sauvegardes de l'editeur, archives
 *.BAK
 *.ZIP
 
+# PWB
+*.STS
+
 # macOS
 .DS_Store
+.vscode/settings.json

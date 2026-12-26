@@ -1,4 +1,5 @@
-# Makefile de Glide_DOS : Microsoft C 6.0, MASM 6.0 et NMAKE
+# Makefile de Glide pour DOS : Microsoft C 6.0, MASM 6.0 et NMAKE
+# (sur Mac, make lit GNUmakefile)
 #
 #   nmake              la demo
 #   nmake BENCH.EXE    un des deux bancs d'essai (ou BENCH2.EXE)
@@ -11,10 +12,11 @@
 #   /AC      modele compact : code < 64 Ko, pointeurs de donnees sur 32 bits
 #   /FPi87   virgule flottante par le coprocesseur (CLIBC7.LIB)
 #   /W3      avertissements
-#   /W4      avertissements suppl‚mentaires
-#   /WX      chaque avertissement est un warning
-#   /Za      ANSI C. D‚sactive les extensions Microsoft
-CFLAGS = /nologo /c /AC /FPi87 /W4 /Za
+#   /W4      avertissements supplementaires
+#   /WX      chaque avertissement est une erreur
+#   /Za      ANSI C. Desactive les extensions Microsoft
+#   /I.      ou trouver glide.h depuis dos\
+CFLAGS = /nologo /c /AC /FPi87 /W4 /Za /I.
 
 # Assembleur
 #   /Cx      garde la casse des noms publics (_setVideoMode)
@@ -37,23 +39,23 @@ BENCH2.EXE: OBJ\BENCH2.OBJ OBJ\VIDEO.OBJ
 
 all: DEMO.EXE BENCH.EXE BENCH2.EXE
 
-OBJ\DEMO.OBJ: DEMO.C GLIDE.H
-	cl $(CFLAGS) /Fo$@ DEMO.C
+OBJ\DEMO.OBJ: demo.c glide.h
+	cl $(CFLAGS) /Fo$@ demo.c
 
-OBJ\BENCH.OBJ: BENCH.C GLIDE.H
-	cl $(CFLAGS) /Fo$@ BENCH.C
+OBJ\BENCH.OBJ: bench.c glide.h
+	cl $(CFLAGS) /Fo$@ bench.c
 
-OBJ\BENCH2.OBJ: BENCH2.C
-	cl $(CFLAGS) /Fo$@ BENCH2.C
+OBJ\BENCH2.OBJ: dos\bench2.c
+	cl $(CFLAGS) /Fo$@ dos\bench2.c
 
-OBJ\GLIDE.OBJ: GLIDE.C GLIDE.H
-	cl $(CFLAGS) /Fo$@ GLIDE.C
+OBJ\GLIDE.OBJ: glide.c glide.h
+	cl $(CFLAGS) /Fo$@ glide.c
 
-OBJ\DOS.OBJ: DOS.C GLIDE.H
-	cl $(CFLAGS) /Fo$@ DOS.C
+OBJ\DOS.OBJ: dos\dos.c glide.h
+	cl $(CFLAGS) /Fo$@ dos\dos.c
 
-OBJ\VIDEO.OBJ: VIDEO.ASM
-	ml $(AFLAGS) /Fo$@ VIDEO.ASM
+OBJ\VIDEO.OBJ: dos\video.asm
+	ml $(AFLAGS) /Fo$@ dos\video.asm
 
 clean:
 	-del OBJ\*.OBJ

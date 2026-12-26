@@ -20,6 +20,7 @@ unsigned int getClipMaxX(void);
 unsigned int getClipMaxY(void);
 void grBufferClear(unsigned char color);
 void grBufferSwap(int swapInterval);
+void grBufferSwap_hook(const unsigned char *frameBuffer);
 void grClipWindow(unsigned int minx, unsigned int miny, unsigned int maxx, unsigned int maxy);
 void grDrawPoint(const GrVertex *a);
 void grDrawTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c);
