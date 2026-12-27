@@ -1,0 +1,130 @@
+[ ] 0005 #algo Un triangle … sommet plat arrˆte le programme
+(120,10) (200,10) (160,50) finit dans l'abort() de drawFullTriangle,
+parce que les deux sommets du haut ont le mˆme y. C'est pourtant un
+triangle normal, qui devrait ˆtre dessin‚. Sous DOS, l'‚cran reste en
+mode 13h.
+
+
+[ ] 0006 #algo Un triangle … base plate peut diviser par z‚ro
+Avec (160,10) (200,50) (120,50), le point D arrive … la mˆme hauteur que
+C. Les deux divisions en tˆte de drawLowerTriangle se font alors par
+z‚ro, avant les tests qui devraient les ‚viter. DOSBox et le Mac
+continuent sans rien dire. Microsoft C active cette erreur du
+coprocesseur : un arrˆt est attendu sur 86Box, mais pas encore constat‚.
+
+
+[ ] 0007 #algo Un triangle qui d‚passe en haut ou en bas ‚crit hors du tampon
+Seul x est limit‚ … la fenˆtre de clipping, jamais y. Avec
+(100,100) (150,230) (60,250), 3131 pixels sont ‚crits en dehors de
+frameBuffer. Selon ce qui se trouve … c“t‚ en m‚moire, il ne se passe
+rien, ou tout plante.
+
+
+[ ] 0008 #algo Un triangle qui d‚passe … gauche perd des lignes entiŠres
+Avec (100,20) (150,150) (-40,100), 6182 pixels sont dessin‚s sur 10442.
+Un x n‚gatif converti en unsigned int devient environ 65000 : la ligne
+commence donc aprŠs sa fin, et rien n'est dessin‚. Ne se voit pas sur
+Mac, o— la mˆme conversion donne 0.
+
+
+[ ] 0009 #algo Une ligne est dessin‚e deux fois au raccord des deux moiti‚s
+Constat‚ sur 164 des 629 angles d'un tour complet, par exemple la ligne
+65 pour theta = 7.300079. · la sortie de drawUpperTriangle, D n'est pas
+… la hauteur du sommet du milieu, mais jusqu'… un pixel plus bas. Les
+deux bords de la partie basse partent donc de hauteurs diff‚rentes.
+Remplace l'ancien ticket 0004.
+
+
+[ ] 0010 #algo Deux triangles voisins ne se joignent pas
+Un carr‚ coup‚ en deux triangles, qu'on fait tourner, montre des trous
+le long de la diagonale sur 526 images sur 628, et des pixels dessin‚s
+deux fois sur 192. Le x des bords est calcul‚ … la hauteur a->y + k. La
+partie d‚cimale de a->y change d'un triangle … l'autre, donc l'arˆte
+commune ne tombe pas sur les mˆmes pixels.
+
+
+[ ] 0011 #algo Un triangle de moins d'un pixel de haut disparaŒt
+(10,10) (300,10.9) (20,10.95) ne dessine rien, alors qu'il couvre le
+centre de 156 pixels.
+
+
+[ ] 0012 #algo Un triangle counter-clockwise n'est pas ‚cart‚
+Le commentaire de drawFullTriangle l'annonce, mais drawUpperTriangle se
+contente d'un message en DEBUG, puis continue. Rien ne s'affiche, parce
+que le bord gauche est … droite du bord droit, mais toutes les lignes
+sont parcourues pour rien.
+
+
+[ ] 0013 #algo Un triangle change de couleur selon l'angle
+La partie haute prend la couleur de A, la partie basse celle de wLeft,
+qui vient de A ou de C. Avec trois couleurs diff‚rentes, le triangle
+est uni ou bicolore selon son orientation. Ne se voit pas dans la d‚mo,
+dont les trois sommets sont rouges.
+
+
+[ ] 0014 #perf Des calculs constants sont refaits … chaque pixel
+Dans la boucle sur x de drawUpperTriangle et drawLowerTriangle, chaque
+pixel co–te 2 conversions de float vers entier, 3 appels de fonction et
+une multiplication. Leurs r‚sultats ne changent pourtant pas d'un bout …
+l'autre de la ligne. Mesur‚ sous DOSBox : 2200 ms pour 100 triangles de
+la d‚mo. · comparer … lui-mˆme, pas … un vrai 486.
+
+
+[ ] 0015 #perf Les pixels sont ‚crits un par un
+Toute la ligne a la mˆme couleur, mais la boucle ‚crit un seul octet …
+chaque tour. Secondaire tant que le 0014 n'est pas trait‚.
+
+
+[ ] 0016 #perf Le MAKEFILE ne demande aucune optimisation
+CFLAGS ne contient aucune option d'optimisation : le compilateur
+travaille avec ses r‚glages par d‚faut, et v‚rifie la pile … chaque
+entr‚e de fonction.
+
+
+[ ] 0017 #c min et max re‡oivent des appels de fonction
+Ce sont des macros : l'argument retenu est ‚valu‚ deux fois. Dans les
+boucles sur x, getClipMinX() ou getClipMaxX(), ou bien la conversion de
+wLeft.x ou wRight.x, est donc refaite. Le r‚sultat reste juste.
+
+
+[ ] 0018 #c vertexCopy recopie les champs un … un
+Un champ ajout‚ un jour … GrVertex et oubli‚ dans vertexCopy ne serait
+pas copi‚, sans aucun avertissement.
+
+
+[ ] 0019 #c Le const du paramŠtre d est sans effet pour l'appelant
+Dans GrVertex * const d, le const porte sur la copie locale du pointeur.
+Il ne dit rien sur le sommet point‚, que la fonction modifie.
+
+
+[ ] 0020 #code Le point D n'est pas un sommet du triangle
+D sort de drawUpperTriangle pour rentrer dans drawLowerTriangle. Il ne
+repr‚sente que la position du bord long au moment o— le bord court se
+termine. Au passage, la pente de ce bord est recalcul‚e, avec moins de
+pr‚cision, alors qu'elle ‚tait d‚j… connue.
+
+
+[ ] 0021 #code La boucle de dessin est ‚crite deux fois
+Celles de drawUpperTriangle et drawLowerTriangle sont identiques, … la
+couleur et … la condition d'arrˆt prŠs. Une correction dans l'une doit
+ˆtre report‚e dans l'autre.
+
+
+[ ] 0022 #code wLeft et wRight portent des champs inutiles
+Ce sont des GrVertex, mais seul leur x sert vraiment. Leurs deux y
+avancent ensemble, et la couleur n'est lue que dans un cas sur deux.
+
+
+[ ] 0024 #code Des messages et des commentaires sont faux
+Dans grDrawTriangle, le premier message dit "a est le sommet" alors que
+c'est c. Dans drawLowerTriangle, le commentaire parle de [AC] et [AB],
+qui n'existent pas dans la partie basse. Celui de vertexClip parle de v0
+et v1, alors que les paramŠtres s'appellent dst et src.
+
+
+[ ] 0025 #code DEBUG est d‚fini en dur dans glide.c
+Les traces sont donc toujours actives. Sous DOS, elles s'‚crivent
+par-dessus l'image, et leur dur‚e fausse toute mesure de vitesse.
+
+
+[x] 0023 #code clampF et vertexClip ne sont appel‚es nulle part
