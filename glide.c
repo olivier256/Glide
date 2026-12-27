@@ -16,8 +16,10 @@
 #ifndef TRACE
 #ifdef DEBUG
 #define TRACE(args) printf args
+#define TRACE_VERTEX(v) vertexPrint(#v "= ", v)
 #else
 #define TRACE(args)
+#define TRACE_VERTEX(v)
 #endif
 #endif
 
@@ -153,18 +155,17 @@ static void vertexCopy(GrVertex * const dst, const GrVertex *src) {
  * rotates the vertex `v` around `o` for `theta` radians
  */
 void vertexRotate(GrVertex *v, GrVertex *o, float theta) {
-	float cosT = (float) cos(theta);
-	float sinT = (float) sin(theta);
-
 	float dx = v->x - o->x;
 	float dy = v->y - o->y;
+	float c = (float) cos(theta);
+	float s = (float) sin(theta);
 	
-	v->x = o->x + (dx * cosT) - (dy * sinT);
-	v->y = o->y + (dx * sinT) + (dy * cosT);
+	v->x = o->x + (dx * c) - (dy * s);
+	v->y = o->y + (dx * s) + (dy * c);
 }
 
 void vertexPrint(char * prefix, const GrVertex *v) {
-	TRACE(("%s{%f, %f, %u}\n", prefix, v->x, v->y, v->color));
+	printf("%s{%f, %f, %u}\n", prefix, v->x, v->y, v->color);
 }
 
 /**
@@ -191,9 +192,9 @@ void vertexClip(GrVertex *dst, const GrVertex *src) {
  */
 void grDrawTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c) {
 	TRACE(("grDrawTriangle\n"));
-	vertexPrint("a= ", a);
-	vertexPrint("b= ", b);
-	vertexPrint("c= ", c);
+	TRACE(("a= {%f %f %u}\n", a->x, a->y, a->color));
+	TRACE(("b= {%f %f %u}\n", b->x, b->y, b->color));
+	TRACE(("c= {%f %f %u}\n", c->x, c->y, c->color));
 	if (b->y < a->y) {
 		if (c->y < b->y) {
 			TRACE(("\ta est le sommet\n"));
@@ -223,9 +224,9 @@ void grDrawTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c) {
 static void drawFullTriangle(const GrVertex *a, const GrVertex *b, const GrVertex *c) {
 	GrVertex d;
 	TRACE(("drawFullTriangle\n"));
-	vertexPrint("a= ", a);
-	vertexPrint("b= ", b);
-	vertexPrint("c= ", c);
+	TRACE(("a= {%f %f %u}\n", a->x, a->y, a->color));
+	TRACE(("b= {%f %f %u}\n", b->x, b->y, b->color));
+	TRACE(("c= {%f %f %u}\n", c->x, c->y, c->color));
 	if (!(a->y < b->y && a->y < c->y)) {
 		fprintf(stderr, "\tLe point A doit etre le plus haut\n");
 		abort();
@@ -259,9 +260,9 @@ static void drawUpperTriangle(const GrVertex *a, const GrVertex *b, const GrVert
 	float stepLeft = (c->x - a->x) / (c->y - a->y);
 	float stepRight = (b->x - a->x) / (b->y - a->y);
 	TRACE(("drawUpperTriangle\n"));
-	vertexPrint("a= ", a);
-	vertexPrint("b= ", b);
-	vertexPrint("c= ", c);
+	TRACE(("a= {%f %f %u}\n", a->x, a->y, a->color));
+	TRACE(("b= {%f %f %u}\n", b->x, b->y, b->color));
+	TRACE(("c= {%f %f %u}\n", c->x, c->y, c->color));
 	if (stepLeft >= stepRight) {
 		TRACE(("\tLe triangle n'est PAS clockwise\n"));
 	}
@@ -310,9 +311,9 @@ static void drawLowerTriangle(const GrVertex *d, const GrVertex *e, const GrVert
 	float stepLeft = (d->x - c->x) / (d->y - c->y);
 	float stepRight = (e->x - c->x) / (e->y - c->y);
 	TRACE(("drawLowerTriangle\n"));
-	vertexPrint("d= ", d);
-	vertexPrint("e= ", e);
-	vertexPrint("c= ", c);
+	TRACE(("d= {%f %f %u}\n", d->x, d->y, d->color));
+	TRACE(("e= {%f %f %u}\n", e->x, e->y, e->color));
+	TRACE(("c= {%f %f %u}\n", c->x, c->y, c->color));
 
 	if (fabs(d->y - c->y) < 1.0F) {
 		TRACE(("\tyD ~ yC. On ne dessine pas la partie basse\n"));
