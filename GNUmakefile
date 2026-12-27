@@ -52,7 +52,7 @@ clean:
 # Echange avec DOS, par une image de disquette (mtools).
 # Ejecter la disquette dans l'emulateur avant, la remettre apres.
 IMG ?= $(HOME)/Documents/MS-DOS/floppy.img
-COMMUN = glide.c glide.h demo.c bench.c MAKEFILE
+COMMUN = glide.c glide.h demo.c bench.c MAKEFILE TODO.TXT
 DOS = dos.c video.asm bench2.c
 
 vers-dos:

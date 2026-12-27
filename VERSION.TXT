@@ -1,4 +1,5 @@
-20261226T2100	Fusion de Glide_DOS et Glide_MiniFB : un code commun, dos/ et mac/
+20261227T1052	TODO.TXT
+20261226T2100	Fusion de Glide DOS et MiniFB : code commun, dos/ et mac/
 20261226T1830	grDrawTriangle
 20261226T1128	WIP grDrawUpperTriangle
 20261226T1045	WIP grDrawUpperTriangle

@@ -10,7 +10,7 @@ C'est un projet de loisir, en C simple. Il n'y a ni carte 3dfx ni code de 3dfx l
 - [x] Tampon en mémoire, affiché au retour vertical
 - [ ] `grDrawTriangle` : fonctionne, reste à compléter
 
-Le détail est dans [TODO.md](TODO.md) et [VERSION.TXT](VERSION.TXT).
+Le détail est dans [TODO.TXT](TODO.TXT) et [VERSION.TXT](VERSION.TXT).
 
 ## Sur Mac
 
@@ -63,6 +63,7 @@ xcopy a:*.* . /s
 copy *.c a:
 copy *.h a:
 copy MAKEFILE a:
+copy TODO.TXT a:
 copy dos\*.* a:\dos
 ```
 
