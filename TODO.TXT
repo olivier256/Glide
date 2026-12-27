@@ -122,9 +122,11 @@ qui n'existent pas dans la partie basse. Celui de vertexClip parle de v0
 et v1, alors que les paramŠtres s'appellent dst et src.
 
 
-[ ] 0025 #code DEBUG est d‚fini en dur dans glide.c
-Les traces sont donc toujours actives. Sous DOS, elles s'‚crivent
-par-dessus l'image, et leur dur‚e fausse toute mesure de vitesse.
 
-
+---------------------------------------------------------------------
+[x] 0025 #code DEBUG est d‚fini en dur dans glide.c
 [x] 0023 #code clampF et vertexClip ne sont appel‚es nulle part
+[x] 0001 dummy
+[x] 0002 dummy
+[x] 0003 dummy
+[x] 0004 dummy

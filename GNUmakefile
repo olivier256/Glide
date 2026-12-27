@@ -16,19 +16,32 @@ MFB_OBJ = $(addprefix obj/, MiniFB_common.o MiniFB_cpp.o MiniFB_cpu_x86.o MiniFB
 	MacMiniFB.o OSXWindow.o OSXView.o OSXViewDelegate.o)
 
 LIB_OBJ = obj/glide.o obj/mfb.o obj/window.o $(MFB_OBJ)
+# Version de mise au point : memes sources, avec le symbole DEBUG
+LIBD_OBJ = obj/glide_d.o obj/mfb_d.o obj/window.o $(MFB_OBJ)
 
 demo: obj/demo.o $(LIB_OBJ)
+	$(CXX) -o $@ $^ $(LIBS)
+
+demod: obj/demo_d.o $(LIBD_OBJ)
 	$(CXX) -o $@ $^ $(LIBS)
 
 bench: obj/bench.o $(LIB_OBJ)
 	$(CXX) -o $@ $^ $(LIBS)
 
-all: demo bench
+all: demo demod bench
 
-obj/%.o: %.c glide.h mac/conio.h | obj
+# Fichiers nommes un par un : DOS rend leurs noms en majuscules, et une regle
+# generale (%.o: %.c) risquerait de ne plus les trouver.
+obj/demo_d.o obj/glide_d.o: obj/%_d.o: %.c glide.h mac/conio.h | obj
+	$(CC) $(C89) $(CFLAGS) -DDEBUG -c -o $@ $<
+
+obj/mfb_d.o: obj/%_d.o: mac/%.c glide.h mac/conio.h | obj
+	$(CC) -std=gnu99 $(CFLAGS) -DDEBUG -c -o $@ $<
+
+obj/demo.o obj/bench.o obj/glide.o: obj/%.o: %.c glide.h mac/conio.h | obj
 	$(CC) $(C89) $(CFLAGS) -c -o $@ $<
 
-obj/%.o: mac/%.c glide.h mac/conio.h | obj
+obj/mfb.o: obj/%.o: mac/%.c glide.h mac/conio.h | obj
 	$(CC) -std=gnu99 $(CFLAGS) -c -o $@ $<
 
 obj/%.o: minifb/src/%.c | obj
@@ -47,7 +60,7 @@ obj:
 	mkdir -p obj
 
 clean:
-	rm -rf obj demo bench
+	rm -rf obj demo demod bench
 
 # Echange avec DOS, par une image de disquette (mtools).
 # Ejecter la disquette dans l'emulateur avant, la remettre apres.

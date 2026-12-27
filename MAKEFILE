@@ -1,9 +1,10 @@
 # Makefile de Glide pour DOS : Microsoft C 6.0, MASM 6.0 et NMAKE
 # (sur Mac, make lit GNUmakefile)
 #
-#   nmake              la demo
+#   nmake              la demo (ou nmake DEMO)
+#   nmake DEMOD        la demo avec les traces : symbole DEBUG defini
 #   nmake BENCH.EXE    un des deux bancs d'essai (ou BENCH2.EXE)
-#   nmake all          les trois
+#   nmake all          tout
 #   nmake clean        efface les .OBJ et les .EXE
 #
 # Le repertoire OBJ doit exister : md OBJ
@@ -18,6 +19,9 @@
 #   /I.      ou trouver glide.h depuis dos\
 CFLAGS = /nologo /c /AC /FPi87 /W4 /Za /I.
 
+# Version de mise au point : memes sources, avec DEBUG. Ses .OBJ finissent par D
+CFLAGSD = $(CFLAGS) /DDEBUG
+
 # Assembleur
 #   /Cx      garde la casse des noms publics (_setVideoMode)
 AFLAGS = /nologo /c /Cx
@@ -27,8 +31,16 @@ AFLAGS = /nologo /c /Cx
 LFLAGS = /NOLOGO /NOI
 
 GLIDE = OBJ\GLIDE.OBJ OBJ\DOS.OBJ OBJ\VIDEO.OBJ
+GLIDED = OBJ\GLIDED.OBJ OBJ\DOSD.OBJ OBJ\VIDEO.OBJ
+
+DEMO: DEMO.EXE
+
+DEMOD: DEMOD.EXE
 
 DEMO.EXE: OBJ\DEMO.OBJ $(GLIDE)
+	link $(LFLAGS) $**, $@, NUL;
+
+DEMOD.EXE: OBJ\DEMOD.OBJ $(GLIDED)
 	link $(LFLAGS) $**, $@, NUL;
 
 BENCH.EXE: OBJ\BENCH.OBJ $(GLIDE)
@@ -37,10 +49,13 @@ BENCH.EXE: OBJ\BENCH.OBJ $(GLIDE)
 BENCH2.EXE: OBJ\BENCH2.OBJ OBJ\VIDEO.OBJ
 	link $(LFLAGS) $**, $@, NUL;
 
-all: DEMO.EXE BENCH.EXE BENCH2.EXE
+all: DEMO.EXE DEMOD.EXE BENCH.EXE BENCH2.EXE
 
 OBJ\DEMO.OBJ: demo.c glide.h
 	cl $(CFLAGS) /Fo$@ demo.c
+
+OBJ\DEMOD.OBJ: demo.c glide.h
+	cl $(CFLAGSD) /Fo$@ demo.c
 
 OBJ\BENCH.OBJ: bench.c glide.h
 	cl $(CFLAGS) /Fo$@ bench.c
@@ -51,8 +66,14 @@ OBJ\BENCH2.OBJ: dos\bench2.c
 OBJ\GLIDE.OBJ: glide.c glide.h
 	cl $(CFLAGS) /Fo$@ glide.c
 
+OBJ\GLIDED.OBJ: glide.c glide.h
+	cl $(CFLAGSD) /Fo$@ glide.c
+
 OBJ\DOS.OBJ: dos\dos.c glide.h
 	cl $(CFLAGS) /Fo$@ dos\dos.c
+
+OBJ\DOSD.OBJ: dos\dos.c glide.h
+	cl $(CFLAGSD) /Fo$@ dos\dos.c
 
 OBJ\VIDEO.OBJ: dos\video.asm
 	ml $(AFLAGS) /Fo$@ dos\video.asm
@@ -60,5 +81,6 @@ OBJ\VIDEO.OBJ: dos\video.asm
 clean:
 	-del OBJ\*.OBJ
 	-del DEMO.EXE
+	-del DEMOD.EXE
 	-del BENCH.EXE
 	-del BENCH2.EXE

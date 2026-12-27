@@ -12,7 +12,6 @@
 #define min(a,b)	(((a) < (b)) ? (a) : (b))
 #endif
 
-#define DEBUG
 #ifndef TRACE
 #ifdef DEBUG
 #define TRACE(args) printf args

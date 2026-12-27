@@ -42,6 +42,7 @@ Les flèches gauche et droite tournent le triangle d'un petit pas, haut et bas d
 | Mac | DOS | Effet |
 |---|---|---|
 | `make` | `nmake` | La démo |
+| `make demod` | `nmake DEMOD` | La démo avec les traces (symbole `DEBUG`) |
 | `make bench` | `nmake BENCH.EXE` | Mesure `grBufferClear` |
 | | `nmake BENCH2.EXE` | Mesure l'effacement et la copie d'un écran |
 | `make all` | `nmake all` | Tout |
